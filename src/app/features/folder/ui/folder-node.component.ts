@@ -1,0 +1,86 @@
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { LucideAngularModule, ChevronRight, ChevronDown, Folder as FolderIcon, Plus, Trash2 } from 'lucide-angular';
+import { FolderStore } from '../data-access/folder.store';
+import { Folder } from '../data-access/folder.model';
+import { ActiveScopeStore } from '../../../core/store/active-scope.store';
+
+@Component({
+  selector: 'app-folder-node',
+  standalone: true,
+  imports: [LucideAngularModule],
+  template: `
+    <div>
+      <div class="flex items-center gap-1 rounded-md px-2 py-1 hover:bg-muted group">
+        <button (click)="toggle()" class="p-0.5">
+          <lucide-icon [img]="expanded() ? ChevronDown : ChevronRight" class="w-4 h-4 text-muted-foreground" />
+        </button>
+        <lucide-icon [img]="FolderIcon" class="w-4 h-4 text-primary" />
+        <button (click)="select()" class="flex-1 text-left text-sm text-foreground truncate">
+          {{ folder().name }}
+        </button>
+        <button (click)="addChild()" class="opacity-0 group-hover:opacity-100 p-0.5">
+          <lucide-icon [img]="Plus" class="w-3.5 h-3.5 text-muted-foreground" />
+        </button>
+        <button (click)="remove()" class="opacity-0 group-hover:opacity-100 p-0.5">
+          <lucide-icon [img]="Trash2" class="w-3.5 h-3.5 text-muted-foreground" />
+        </button>
+      </div>
+
+      @if (expanded()) {
+        <div class="ml-5 border-l border-border pl-2">
+          @for (child of children(); track child.id) {
+            <app-folder-node [folder]="child" />
+          } @empty {
+            <p class="text-xs text-muted-foreground py-1">Empty</p>
+          }
+        </div>
+      }
+    </div>
+  `,
+})
+export class FolderNodeComponent {
+  readonly folder = input.required<Folder>();
+
+  protected readonly store = inject(FolderStore);
+  private readonly activeScope = inject(ActiveScopeStore);
+
+  protected readonly expanded = signal(false);
+  protected readonly children = computed(() =>
+    this.store.childrenFor(this.folder().workspaceId, this.folder().id)
+  );
+
+  protected readonly ChevronRight = ChevronRight;
+  protected readonly ChevronDown = ChevronDown;
+  protected readonly FolderIcon = FolderIcon;
+  protected readonly Plus = Plus;
+  protected readonly Trash2 = Trash2;
+
+  toggle() {
+    const next = !this.expanded();
+    this.expanded.set(next);
+    if (next) {
+      this.store.loadChildren({ workspaceId: this.folder().workspaceId, parentFolderId: this.folder().id });
+    }
+  }
+
+  select() {
+    this.activeScope.setScope(
+      { scopeId: this.folder().id, scopeType: 'Folder' },
+      this.folder().name
+    );
+  }
+
+  addChild() {
+    const name = prompt('New folder name');
+    if (name) {
+      this.store.create({ workspaceId: this.folder().workspaceId, parentFolderId: this.folder().id, name });
+      this.expanded.set(true);
+    }
+  }
+
+  remove() {
+    if (confirm(`Delete "${this.folder().name}" and everything inside it?`)) {
+      this.store.remove(this.folder());
+    }
+  }
+}
