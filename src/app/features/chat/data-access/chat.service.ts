@@ -6,6 +6,7 @@ import {
   ChatSession,
   SendMessageRequest,
 } from './chat.model';
+import { Scope, scopeToParams } from '../../../core/models/scope.model';
 
 @Injectable({ providedIn: 'root' })
 export class ChatService {
@@ -22,5 +23,9 @@ export class ChatService {
 
   sendMessage(sessionId: string, request: SendMessageRequest) {
     return this.api.post<ChatMessage>(`${this.base}/sessions/${sessionId}/messages`, request);
+  }
+
+  getSessions(scope: Scope) {
+    return this.api.get<ChatSession[]>(`${this.base}/sessions`, scopeToParams(scope));
   }
 }

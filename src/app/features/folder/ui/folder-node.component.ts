@@ -3,6 +3,7 @@ import { LucideAngularModule, ChevronRight, ChevronDown, Folder as FolderIcon, P
 import { FolderStore } from '../data-access/folder.store';
 import { Folder } from '../data-access/folder.model';
 import { ActiveScopeStore } from '../../../core/store/active-scope.store';
+import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
 
 @Component({
   selector: 'app-folder-node',
@@ -54,6 +55,7 @@ export class FolderNodeComponent {
   protected readonly FolderIcon = FolderIcon;
   protected readonly Plus = Plus;
   protected readonly Trash2 = Trash2;
+  private readonly dialogs  = inject(DialogHelperService)
 
   toggle() {
     const next = !this.expanded();
@@ -70,16 +72,17 @@ export class FolderNodeComponent {
     );
   }
 
-  addChild() {
-    const name = prompt('New folder name');
+  async addChild() {
+   const name = await this.dialogs.promptText({title :"New Folder Name", label : "Folder Name"})
     if (name) {
       this.store.create({ workspaceId: this.folder().workspaceId, parentFolderId: this.folder().id, name });
       this.expanded.set(true);
     }
   }
 
-  remove() {
-    if (confirm(`Delete "${this.folder().name}" and everything inside it?`)) {
+  async remove() {
+    const confirmed = await this.dialogs.confirm({title:"Delete Folder", message : `Delete "${this.folder().name}" and everything inside it?`})
+    if (confirmed) {
       this.store.remove(this.folder());
     }
   }

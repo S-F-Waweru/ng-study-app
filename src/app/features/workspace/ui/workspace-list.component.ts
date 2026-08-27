@@ -6,6 +6,7 @@ import { WorkspaceStore } from '../data-access/workspace.store';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { WorkspaceFormData, WorkspaceFormDialogComponent } from './workspace-form-dialog.component';
 import { toast } from '@spartan-ng/brain/sonner';
+import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
 
 @Component({
   selector: 'app-workspace-list',
@@ -62,35 +63,27 @@ export class WorkspaceListComponent implements OnInit {
 
   private readonly dialogService = inject(HlmDialogService);
 
+  private  readonly  dialogs = inject(DialogHelperService);
+
   ngOnInit() {
     this.store.load();
   }
 
-  createDraft() {
-    const dialogRef = this.dialogService.open(WorkspaceFormDialogComponent, {
-      context: { mode: 'create' } as WorkspaceFormData,
-      contentClass:'sm:max-w-md',
-    });
-
-    dialogRef.closed$.subscribe((result :any) => {
-      if (!result) return;
-
-      console.log(result);
-      this.store.create({ name: result.name });
-      toast.success('Workspace created', { description: result.name });
-    });
+  async createDraft() {
+    const name = await this.dialogs.promptText({ title: 'New Workspace', label: 'Name' });
+    if (name) this.store.create({ name });
   }
 
-  rename(id: string, currentName: string) {
-    const dialogRef = this.dialogService.open(WorkspaceFormDialogComponent, {
-      context: { mode: 'edit', id, name: currentName } as WorkspaceFormData,
-    });
 
-    dialogRef.closed$.subscribe((result: any) => {
-      if (!result) return;
-      console.log(result)
-      this.store.rename({ id, name: result.name });
-      toast.success('Workspace renamed', { description: result.name });
-    });
+  async rename(id: string, currentName: string) {
+    const name = await this.dialogs.promptText({ title: 'Rename Workspace', label: 'Name', initialValue: currentName, confirmLabel: 'Rename' });
+    if (name && name !== currentName) this.store.rename({ id, name });
   }
+
+  async remove(id: string, name: string) {
+    const confirmed = await this.dialogs.confirm({ title: 'Delete Workspace', message: `Delete "${name}" and everything inside it? This cannot be undone.` });
+    if (confirmed) this.store.remove(id);
+  }
+
+
 }

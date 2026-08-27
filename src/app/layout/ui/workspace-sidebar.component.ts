@@ -4,6 +4,7 @@ import { LucideAngularModule, Plus, Layers } from 'lucide-angular';
 import { WorkspaceStore } from '../../features/workspace/data-access/workspace.store';
 import { FolderTreeComponent } from '../../features/folder/ui/folder-tree.component';
 import { ActiveScopeStore } from '../../core/store/active-scope.store';
+import { DialogHelperService } from '../../shared/services/dialog-helper.service';
 
 
 @Component({
@@ -50,6 +51,8 @@ export class WorkspaceSidebarComponent implements OnInit {
   protected readonly Plus = Plus;
   protected readonly Layers = Layers;
 
+  private readonly dialogs = inject(DialogHelperService);
+
   ngOnInit() {
     this.store.load();
   }
@@ -59,8 +62,8 @@ export class WorkspaceSidebarComponent implements OnInit {
     this.activeScope.setScope({ scopeId: id, scopeType: 'Workspace' }, name);
   }
 
-  createWorkspace() {
-    const name = prompt('Workspace name');
-    if (name) this.store.create({ name });
+  async createWorkspace() {
+    const name = await this.dialogs.promptText({ title: 'New Workspace', label: 'Name' });
+      if (name) this.store.create({ name });
   }
 }

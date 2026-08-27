@@ -1,0 +1,573 @@
+{
+  "version": "6.0",
+  "nxVersion": "23.1.1",
+  "pathMappings": {
+    "@spartan-ng/helm/alert": [
+      "./libs/ui/alert/src/index.ts"
+    ],
+    "@spartan-ng/helm/bubble": [
+      "./libs/ui/bubble/src/index.ts"
+    ],
+    "@spartan-ng/helm/button": [
+      "./libs/ui/button/src/index.ts"
+    ],
+    "@spartan-ng/helm/card": [
+      "./libs/ui/card/src/index.ts"
+    ],
+    "@spartan-ng/helm/dialog": [
+      "./libs/ui/dialog/src/index.ts"
+    ],
+    "@spartan-ng/helm/drawer": [
+      "./libs/ui/drawer/src/index.ts"
+    ],
+    "@spartan-ng/helm/input": [
+      "./libs/ui/input/src/index.ts"
+    ],
+    "@spartan-ng/helm/label": [
+      "./libs/ui/label/src/index.ts"
+    ],
+    "@spartan-ng/helm/spinner": [
+      "./libs/ui/spinner/src/index.ts"
+    ],
+    "@spartan-ng/helm/utils": [
+      "./libs/ui/utils/src/index.ts"
+    ]
+  },
+  "nxJsonPlugins": [],
+  "fileMap": {
+    "projectFileMap": {
+      "ng-study-app": [
+        {
+          "file": ".editorconfig",
+          "hash": "8037249353422744134"
+        },
+        {
+          "file": ".gitignore",
+          "hash": "5024476166486271931"
+        },
+        {
+          "file": ".postcssrc.json",
+          "hash": "12098411909725170385"
+        },
+        {
+          "file": ".prettierrc",
+          "hash": "7467919868826279542"
+        },
+        {
+          "file": ".vscode/extensions.json",
+          "hash": "11934160580685414355"
+        },
+        {
+          "file": ".vscode/launch.json",
+          "hash": "17406702432687230417"
+        },
+        {
+          "file": ".vscode/mcp.json",
+          "hash": "11492871017727097845"
+        },
+        {
+          "file": ".vscode/tasks.json",
+          "hash": "11080398893561185157"
+        },
+        {
+          "file": "README.md",
+          "hash": "8393783452670204080"
+        },
+        {
+          "file": "angular.json",
+          "hash": "8189578398124869638"
+        },
+        {
+          "file": "components.json",
+          "hash": "3108857801643039828"
+        },
+        {
+          "file": "libs/ui/alert/src/index.ts",
+          "hash": "14131212848851962921"
+        },
+        {
+          "file": "libs/ui/alert/src/lib/hlm-alert-action.ts",
+          "hash": "7676140848644931900"
+        },
+        {
+          "file": "libs/ui/alert/src/lib/hlm-alert-description.ts",
+          "hash": "10664647194746867049"
+        },
+        {
+          "file": "libs/ui/alert/src/lib/hlm-alert-title.ts",
+          "hash": "5701708212055034303"
+        },
+        {
+          "file": "libs/ui/alert/src/lib/hlm-alert.ts",
+          "hash": "15058239846687479224"
+        },
+        {
+          "file": "libs/ui/bubble/src/index.ts",
+          "hash": "3650642758253179839"
+        },
+        {
+          "file": "libs/ui/bubble/src/lib/hlm-bubble-content.ts",
+          "hash": "1108518244400794584"
+        },
+        {
+          "file": "libs/ui/bubble/src/lib/hlm-bubble-group.ts",
+          "hash": "2054606906119218279"
+        },
+        {
+          "file": "libs/ui/bubble/src/lib/hlm-bubble-reactions.ts",
+          "hash": "8649610788411805232"
+        },
+        {
+          "file": "libs/ui/bubble/src/lib/hlm-bubble.ts",
+          "hash": "14682741812205916793"
+        },
+        {
+          "file": "libs/ui/button/src/index.ts",
+          "hash": "5168917203269790378"
+        },
+        {
+          "file": "libs/ui/button/src/lib/hlm-button.token.ts",
+          "hash": "12913095847118528801"
+        },
+        {
+          "file": "libs/ui/button/src/lib/hlm-button.ts",
+          "hash": "10677414142287463704"
+        },
+        {
+          "file": "libs/ui/card/src/index.ts",
+          "hash": "4802100430641801892"
+        },
+        {
+          "file": "libs/ui/card/src/lib/hlm-card-action.ts",
+          "hash": "1349668912576127203"
+        },
+        {
+          "file": "libs/ui/card/src/lib/hlm-card-content.ts",
+          "hash": "1316310012403547216"
+        },
+        {
+          "file": "libs/ui/card/src/lib/hlm-card-description.ts",
+          "hash": "3476899060928045965"
+        },
+        {
+          "file": "libs/ui/card/src/lib/hlm-card-footer.ts",
+          "hash": "14785771182679241340"
+        },
+        {
+          "file": "libs/ui/card/src/lib/hlm-card-header.ts",
+          "hash": "990006228429064898"
+        },
+        {
+          "file": "libs/ui/card/src/lib/hlm-card-title.ts",
+          "hash": "14434404784408198228"
+        },
+        {
+          "file": "libs/ui/card/src/lib/hlm-card.token.ts",
+          "hash": "7940876708771924237"
+        },
+        {
+          "file": "libs/ui/card/src/lib/hlm-card.ts",
+          "hash": "1206467394420159201"
+        },
+        {
+          "file": "libs/ui/dialog/src/index.ts",
+          "hash": "5622737699669046534"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog-close.ts",
+          "hash": "11934976246173712896"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog-content.ts",
+          "hash": "5293648021902638991"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog-description.ts",
+          "hash": "14172072792262776857"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog-footer.ts",
+          "hash": "5906442613829026481"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog-header.ts",
+          "hash": "2553757559833977047"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog-overlay.ts",
+          "hash": "10601735844573157610"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog-portal.ts",
+          "hash": "14107659904846667199"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog-title.ts",
+          "hash": "6512422268106852173"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog-trigger.ts",
+          "hash": "7852573372491851648"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog.service.ts",
+          "hash": "3002982542476996081"
+        },
+        {
+          "file": "libs/ui/dialog/src/lib/hlm-dialog.ts",
+          "hash": "9586351292602633119"
+        },
+        {
+          "file": "libs/ui/drawer/src/index.ts",
+          "hash": "112834681837930095"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer-close.ts",
+          "hash": "12783045332146722568"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer-content.ts",
+          "hash": "4839979689643481566"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer-description.ts",
+          "hash": "17953247304625952008"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer-footer.ts",
+          "hash": "11597667092887292365"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer-header.ts",
+          "hash": "16408019334238252971"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer-overlay.ts",
+          "hash": "13307761165157274898"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer-portal.ts",
+          "hash": "1347136944100020348"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer-title.ts",
+          "hash": "15201717048000300202"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer-trigger.ts",
+          "hash": "16793510247942807691"
+        },
+        {
+          "file": "libs/ui/drawer/src/lib/hlm-drawer.ts",
+          "hash": "13959692986273931612"
+        },
+        {
+          "file": "libs/ui/input/src/index.ts",
+          "hash": "7356458584027653927"
+        },
+        {
+          "file": "libs/ui/input/src/lib/hlm-input.ts",
+          "hash": "12155612840179137752"
+        },
+        {
+          "file": "libs/ui/label/src/index.ts",
+          "hash": "15789376508885056890"
+        },
+        {
+          "file": "libs/ui/label/src/lib/hlm-label.ts",
+          "hash": "494481167473422745"
+        },
+        {
+          "file": "libs/ui/spinner/src/index.ts",
+          "hash": "6947715401017586293"
+        },
+        {
+          "file": "libs/ui/spinner/src/lib/hlm-spinner.ts",
+          "hash": "4609561840299678791"
+        },
+        {
+          "file": "libs/ui/utils/src/index.ts",
+          "hash": "12007391678651720588"
+        },
+        {
+          "file": "libs/ui/utils/src/lib/hlm.ts",
+          "hash": "3943643842782176706"
+        },
+        {
+          "file": "libs/ui/utils/src/lib/provide-spartan-hlm.ts",
+          "hash": "14818235350575591323"
+        },
+        {
+          "file": "package-lock.json",
+          "hash": "11236162524589068958"
+        },
+        {
+          "file": "package.json",
+          "hash": "14374637242578846655",
+          "deps": [
+            "npm:@angular/build",
+            "npm:@angular/cli",
+            "npm:@angular/compiler-cli",
+            "npm:@spartan-ng/cli",
+            "npm:@tailwindcss/postcss",
+            "npm:jsdom",
+            "npm:postcss",
+            "npm:prettier",
+            "npm:tailwindcss",
+            "npm:tw-animate-css",
+            "npm:typescript",
+            "npm:vitest",
+            "npm:@angular/cdk",
+            "npm:@angular/common",
+            "npm:@angular/compiler",
+            "npm:@angular/core",
+            "npm:@angular/forms",
+            "npm:@angular/platform-browser",
+            "npm:@angular/router",
+            "npm:@ng-icons/core",
+            "npm:@ng-icons/lucide",
+            "npm:@ngrx/operators",
+            "npm:@ngrx/signals",
+            "npm:@spartan-ng/brain",
+            "npm:class-variance-authority",
+            "npm:clsx",
+            "npm:lucide-angular",
+            "npm:rxjs",
+            "npm:tailwind-merge",
+            "npm:tslib"
+          ]
+        },
+        {
+          "file": "public/excalidraw-widget.css",
+          "hash": "2921532651901870586"
+        },
+        {
+          "file": "public/excalidraw-widget.js",
+          "hash": "5118000988345741643"
+        },
+        {
+          "file": "public/favicon.ico",
+          "hash": "3988961587069885523"
+        },
+        {
+          "file": "src/app/app.config.ts",
+          "hash": "13147629885479605530"
+        },
+        {
+          "file": "src/app/app.css",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "src/app/app.html",
+          "hash": "2954144143770270950"
+        },
+        {
+          "file": "src/app/app.routes.ts",
+          "hash": "15805837251848650651"
+        },
+        {
+          "file": "src/app/app.spec.ts",
+          "hash": "6159611915627013591"
+        },
+        {
+          "file": "src/app/app.ts",
+          "hash": "10913113785794557558"
+        },
+        {
+          "file": "src/app/core/models/api-responce.models.ts",
+          "hash": "739881633302769533"
+        },
+        {
+          "file": "src/app/core/models/scope.model.ts",
+          "hash": "12397130440181755757"
+        },
+        {
+          "file": "src/app/core/services/api.service.ts",
+          "hash": "3968187384531811175"
+        },
+        {
+          "file": "src/app/core/store/active-scope.store.ts",
+          "hash": "399929567524340003"
+        },
+        {
+          "file": "src/app/features/chat/data-access/chat.model.ts",
+          "hash": "4859886472631817140"
+        },
+        {
+          "file": "src/app/features/chat/data-access/chat.service.ts",
+          "hash": "2964520820093657990"
+        },
+        {
+          "file": "src/app/features/chat/data-access/chat.store.ts",
+          "hash": "7220635616801193380"
+        },
+        {
+          "file": "src/app/features/chat/ui/chat-panel.component.ts",
+          "hash": "13552363225685641929"
+        },
+        {
+          "file": "src/app/features/document/data-access/document.model.ts",
+          "hash": "8123387626025289131"
+        },
+        {
+          "file": "src/app/features/document/data-access/document.service.ts",
+          "hash": "14348609357918146535"
+        },
+        {
+          "file": "src/app/features/document/data-access/document.store.ts",
+          "hash": "15370699103522398159"
+        },
+        {
+          "file": "src/app/features/document/ui/document-panel.component.ts",
+          "hash": "9318009252099209419"
+        },
+        {
+          "file": "src/app/features/folder/data-access/folder.model.ts",
+          "hash": "11596621118352822747"
+        },
+        {
+          "file": "src/app/features/folder/data-access/folder.service.ts",
+          "hash": "589082758898337024"
+        },
+        {
+          "file": "src/app/features/folder/data-access/folder.store.ts",
+          "hash": "10866321014323182134"
+        },
+        {
+          "file": "src/app/features/folder/ui/folder-node.component.ts",
+          "hash": "3230367308640281260"
+        },
+        {
+          "file": "src/app/features/folder/ui/folder-tree.component.ts",
+          "hash": "17714394010201575267"
+        },
+        {
+          "file": "src/app/features/note/data-access/note.model.ts",
+          "hash": "614500210504508107"
+        },
+        {
+          "file": "src/app/features/note/data-access/note.service.ts",
+          "hash": "9092389823693336106"
+        },
+        {
+          "file": "src/app/features/note/data-access/note.store.ts",
+          "hash": "14121864366058395619"
+        },
+        {
+          "file": "src/app/features/note/ui/note-panel.component.ts",
+          "hash": "14043539551755259804"
+        },
+        {
+          "file": "src/app/features/scribble/data-access/scribble.model.ts",
+          "hash": "1622633889486304697"
+        },
+        {
+          "file": "src/app/features/scribble/data-access/scribble.service.ts",
+          "hash": "15493228763765771788"
+        },
+        {
+          "file": "src/app/features/scribble/data-access/scribble.store.ts",
+          "hash": "6085495630842930468"
+        },
+        {
+          "file": "src/app/features/scribble/ui/scribble-panel.component.ts",
+          "hash": "9728268177046696469"
+        },
+        {
+          "file": "src/app/features/workspace/data-access/workspace.model.ts",
+          "hash": "8834988864962351419"
+        },
+        {
+          "file": "src/app/features/workspace/data-access/workspace.service.ts",
+          "hash": "3518597692433592853"
+        },
+        {
+          "file": "src/app/features/workspace/data-access/workspace.store.ts",
+          "hash": "12466611758396739530"
+        },
+        {
+          "file": "src/app/features/workspace/ui/workspace-detail.component.ts",
+          "hash": "8143141200847130190"
+        },
+        {
+          "file": "src/app/features/workspace/ui/workspace-form-dialog.component.ts",
+          "hash": "2186792308975959317"
+        },
+        {
+          "file": "src/app/features/workspace/ui/workspace-list.component.ts",
+          "hash": "17720366975499158621"
+        },
+        {
+          "file": "src/app/features/workspace/ui/workspace-sidebar-list.component.ts",
+          "hash": "8802284473329818707"
+        },
+        {
+          "file": "src/app/features/workspace/workspace.routes.ts",
+          "hash": "12929113946133721441"
+        },
+        {
+          "file": "src/app/layout/app-shell.component.ts",
+          "hash": "6393085815721587800"
+        },
+        {
+          "file": "src/app/layout/ui/app-shell.component.ts",
+          "hash": "17842173595253998098"
+        },
+        {
+          "file": "src/app/layout/ui/submodule-tabs.component.ts",
+          "hash": "14821549775114446578"
+        },
+        {
+          "file": "src/app/layout/ui/workspace-sidebar.component.ts",
+          "hash": "5982072712991468227"
+        },
+        {
+          "file": "src/app/shared/services/dialog-helper.service.ts",
+          "hash": "15883540946757018404"
+        },
+        {
+          "file": "src/app/shared/ui/confirm-dialog.component.ts",
+          "hash": "12354646456431865305"
+        },
+        {
+          "file": "src/app/shared/ui/text-input-dialog.component.ts",
+          "hash": "892797587023407290"
+        },
+        {
+          "file": "src/environments/environment.development.ts",
+          "hash": "17780454388325420945"
+        },
+        {
+          "file": "src/environments/environment.ts",
+          "hash": "17780454388325420945"
+        },
+        {
+          "file": "src/index.html",
+          "hash": "586775122092308838"
+        },
+        {
+          "file": "src/main.ts",
+          "hash": "10405740721546735325"
+        },
+        {
+          "file": "src/styles.css",
+          "hash": "7553372014034442294"
+        },
+        {
+          "file": "tsconfig.app.json",
+          "hash": "7807138824267858546"
+        },
+        {
+          "file": "tsconfig.json",
+          "hash": "9444327362335632064"
+        },
+        {
+          "file": "tsconfig.spec.json",
+          "hash": "189877243707603707"
+        }
+      ]
+    },
+    "nonProjectFiles": []
+  },
+  "externalNodesHash": "5989361292884900892"
+}

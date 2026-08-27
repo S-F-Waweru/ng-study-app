@@ -2,6 +2,7 @@ import { Component, OnInit, inject, input, computed } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FolderStore } from '../data-access/folder.store';
 import { FolderNodeComponent } from './folder-node.component';
+import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
 
 @Component({
   selector: 'app-folder-tree',
@@ -21,6 +22,7 @@ import { FolderNodeComponent } from './folder-node.component';
 })
 export class FolderTreeComponent implements OnInit {
   readonly workspaceId = input.required<string>();
+  private readonly dialogs = inject(DialogHelperService);
 
   protected readonly store = inject(FolderStore);
   protected readonly rootFolders = computed(() => this.store.childrenFor(this.workspaceId(), null));
@@ -29,8 +31,8 @@ export class FolderTreeComponent implements OnInit {
     this.store.loadChildren({ workspaceId: this.workspaceId(), parentFolderId: null });
   }
 
-  addRootFolder() {
-    const name = prompt('New folder name');
+  async addRootFolder() {
+    const name = await this.dialogs.promptText({ title: 'New folder name', label: 'Name' });
     if (name) this.store.create({ workspaceId: this.workspaceId(), parentFolderId: null, name });
   }
 }

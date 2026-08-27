@@ -11,7 +11,7 @@ import { ActiveScopeStore } from '../../core/store/active-scope.store';
   imports: [WorkspaceSidebarComponent, SubmoduleTabsComponent, LucideAngularModule],
   template: `
     <div class="flex h-screen bg-background">
-      <aside class="w-72 border-r border-border shrink-0">
+      <aside class="w-64 border-r border-border shrink-0">
         <app-workspace-sidebar />
       </aside>
 

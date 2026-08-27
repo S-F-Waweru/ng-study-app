@@ -57,5 +57,16 @@ export const DocumentStore = signalStore(
         ))
       )
     ),
+
+    // getcontent: rxMethod<string>(
+    //     switchMap((id) =>
+    //       service.(id).pipe(
+    //         tapResponse({
+    //           next: (todos) => this.todos.set(todos),
+    //           error: console.error,
+    //         })
+    //       )
+    //     )
+    //   );
   }))
 );

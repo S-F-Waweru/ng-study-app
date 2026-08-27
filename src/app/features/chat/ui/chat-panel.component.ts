@@ -11,6 +11,11 @@ import { ActiveScopeStore } from '../../../core/store/active-scope.store';
   imports: [HlmButtonImports, HlmBubbleImports, LucideAngularModule],
   template: `
     <div class="flex flex-col h-full">
+      <div class="flex items-center justify-between border-b border-border px-3 py-2">
+        <span class="text-xs font-medium text-muted-foreground uppercase">{{ store.session()?.title }}</span>
+        <button hlmBtn variant="ghost" size="sm" (click)="startNew()">New Chat</button>
+      </div>
+
       <div #scrollArea class="flex-1 overflow-y-auto p-4 space-y-4">
         @if (!store.session()) {
           <p class="text-muted-foreground text-sm">Starting chat…</p>
@@ -36,9 +41,7 @@ import { ActiveScopeStore } from '../../../core/store/active-scope.store';
 
         @if (store.sending()) {
           <div class="flex w-full">
-            <div hlmBubble variant="muted" class="text-muted-foreground text-sm">
-              Thinking…
-            </div>
+            <div hlmBubble variant="muted" class="text-muted-foreground text-sm">Thinking…</div>
           </div>
         }
       </div>
@@ -51,7 +54,11 @@ import { ActiveScopeStore } from '../../../core/store/active-scope.store';
           class="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
           [disabled]="store.sending() || !store.session()"
         />
-        <button hlmBtn type="submit" [disabled]="store.sending() || !draft().trim() || !store.session()">
+        <button
+          hlmBtn
+          type="submit"
+          [disabled]="store.sending() || !draft().trim() || !store.session()"
+        >
           <lucide-icon [img]="Send" class="w-4 h-4" />
         </button>
       </form>
@@ -71,9 +78,7 @@ export class ChatPanelComponent {
   constructor() {
     effect(() => {
       const scope = this.activeScope.scope();
-      if (scope) {
-        this.store.startSession({ ...scope, title: `Chat — ${new Date().toLocaleString()}` });
-      }
+      if (scope) this.store.resumeOrStart(scope);
     });
 
     afterRenderEffect(() => {
@@ -81,6 +86,11 @@ export class ChatPanelComponent {
       const el = this.scrollArea()?.nativeElement;
       if (el && messages.length > 0) el.scrollTop = el.scrollHeight;
     });
+  }
+
+  startNew() {
+    const scope = this.activeScope.scope();
+    if (scope) this.store.startNewSession(scope);
   }
 
   onSubmit(event: Event) {

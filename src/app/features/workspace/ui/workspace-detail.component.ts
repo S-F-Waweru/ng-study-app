@@ -23,7 +23,7 @@ type Tab = 'notes' | 'documents' | 'scribbles' | 'chats';
   ],
   template: `
     <div class="flex h-[calc(100vh-4rem)]">
-      <div class="w-64 border-r border-border overflow-y-auto p-2">
+      <div class="w-36 border-r border-border overflow-y-auto p-2">
         <app-folder-tree [workspaceId]="workspaceId" />
       </div>
       <div class="flex-1 flex flex-col">

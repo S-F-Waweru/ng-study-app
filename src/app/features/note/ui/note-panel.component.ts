@@ -4,15 +4,19 @@ import { LucideAngularModule, Plus, Trash2 } from 'lucide-angular';
 import { NoteStore } from '../data-access/note.store';
 import { Note } from '../data-access/note.model';
 import { ActiveScopeStore } from '../../../core/store/active-scope.store';
+import { NoteEditorComponent } from './note-editor.component';
+import { debounceTime, Subject } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
 
 @Component({
   selector: 'app-note-panel',
   standalone: true,
-  imports: [HlmButtonImports, LucideAngularModule],
+  imports: [HlmButtonImports, LucideAngularModule, NoteEditorComponent],
   template: `
     <div class="flex h-full">
       <!-- list -->
-      <div class="w-64 border-r border-border p-3 space-y-2 overflow-y-auto">
+      <div class="w-36 border-r border-border p-3 space-y-2 overflow-y-auto">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-muted-foreground uppercase">Notes</span>
           <button hlmBtn variant="ghost" size="icon" (click)="createDraft()">
@@ -27,7 +31,7 @@ import { ActiveScopeStore } from '../../../core/store/active-scope.store';
         @for (note of noteStore.notes(); track note.id) {
           <button
             (click)="select(note)"
-            class="w-full text-left rounded-md px-2 py-1.5 text-sm truncate"
+            class="w-full text-left rounded-md px-2 py-1.5 text-xs truncate"
             [class.bg-muted]="selected()?.id === note.id"
           >
             {{ note.title }}
@@ -49,12 +53,16 @@ import { ActiveScopeStore } from '../../../core/store/active-scope.store';
                 <lucide-icon [img]="Trash2" class="w-4 h-4" />
               </button>
             </div>
-            <textarea
-              [value]="note.content"
-              (blur)="saveContent($event, note)"
-              rows="16"
-              class="w-full rounded-md border border-border bg-background p-3 text-sm text-foreground"
-            ></textarea>
+            <!--            <textarea-->
+            <!--              [value]="note.content"-->
+            <!--              (blur)="saveContent($event, note)"-->
+            <!--              rows="16"-->
+            <!--              class="w-full rounded-md border border-border bg-background p-3 text-sm text-foreground"-->
+            <!--            ></textarea>-->
+            <app-note-editor
+              [content]="note.content"
+              (contentChange)="onContentChange($event, note)"
+            />
           </div>
         } @else {
           <p class="text-muted-foreground text-sm">Select or create a note.</p>
@@ -71,6 +79,8 @@ export class NotePanelComponent {
   protected readonly Plus = Plus;
   protected readonly Trash2 = Trash2;
 
+  private readonly contentChanges$ = new Subject<{ id: string; title: string; content: string }>();
+
   constructor() {
     // this is the scoping concept in action: whenever the active Workspace/Folder changes,
     // the Note list reloads automatically — no manual wiring between Folder and Note components.
@@ -79,13 +89,31 @@ export class NotePanelComponent {
       this.selected.set(null);
       if (scope) this.noteStore.loadByScope(scope);
     });
+
+    this.contentChanges$
+      .pipe(debounceTime(800), takeUntilDestroyed())
+      .subscribe((payload) =>
+        this.noteStore.update({
+          id: payload.id,
+          request: { title: payload.title, content: payload.content },
+        }),
+      );
   }
 
-  createDraft() {
+  onContentChange(content: string, note: Note) {
+    this.contentChanges$.next({ id: note.id, title: note.title, content });
+  }
+  private readonly dialogs = inject(DialogHelperService)
+
+  async createDraft() {
+
     const scope = this.activeScope.scope();
     if (!scope) return;
-    const title = prompt('Note title') ?? 'Untitled';
-    this.noteStore.create({ ...scope, title, content: '' });
+     const title = await this.dialogs.promptText({title : "create Note",label : "title" })
+    // const title = prompt('Note title') ?? 'Untitled';
+    if (title) {
+      this.noteStore.create({ ...scope, title, content: '' });
+    }
   }
 
   select(note: Note) {
@@ -106,8 +134,9 @@ export class NotePanelComponent {
     }
   }
 
-  remove(note: Note) {
-    if (confirm(`Delete "${note.title}"?`)) {
+  async remove(note: Note) {
+    const confirmed = await this.dialogs.confirm({ title: 'Delete Note', message: `Delete "${note.title}"?"  This cannot be undone.` });
+    if (confirmed) {
       this.noteStore.remove(note.id);
       this.selected.set(null);
     }

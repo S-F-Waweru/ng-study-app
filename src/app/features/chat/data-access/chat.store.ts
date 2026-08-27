@@ -5,6 +5,7 @@ import { tapResponse } from '@ngrx/operators';
 import { inject } from '@angular/core';
 import { ChatService } from './chat.service';
 import { ChatMessage, ChatSession, CreateChatSessionRequest } from './chat.model';
+import { Scope } from '../../../core/models/scope.model';
 
 interface ChatState {
   session: ChatSession | null;
@@ -90,5 +91,45 @@ export const ChatStore = signalStore(
         }),
       ),
     ),
+
+    resumeOrStart: rxMethod<Scope>(
+      pipe(
+        tap(() => patchState(store, { messages: [], error: null })),
+        switchMap(scope => service.getSessions(scope).pipe(
+          switchMap(sessions => {
+            if (sessions.length > 0) {
+              // most recent first — resume it
+              const latest = [...sessions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+              patchState(store, { session: latest });
+              return service.getHistory(latest.id);
+            }
+            // no existing session — start one
+            return service.createSession({ ...scope, title: `Chat — ${new Date().toLocaleString()}` }).pipe(
+              switchMap(session => {
+                patchState(store, { session });
+                return [[] as ChatMessage[]]; // brand-new session, empty history
+              })
+            );
+          }),
+          tapResponse({
+            next: messages => patchState(store, { messages }),
+            error: (err: Error) => patchState(store, { error: err.message }),
+          })
+        ))
+      )
+    ),
+
+    startNewSession: rxMethod<Scope>(
+      pipe(
+        tap(() => patchState(store, { messages: [], error: null })),
+        exhaustMap(scope => service.createSession({ ...scope, title: `Chat — ${new Date().toLocaleString()}` }).pipe(
+          tapResponse({
+            next: session => patchState(store, { session }),
+            error: (err: Error) => patchState(store, { error: err.message }),
+          })
+        ))
+      )
+    ),
+
   })),
 );

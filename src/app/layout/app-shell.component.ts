@@ -11,6 +11,7 @@ import {
 } from '../features/workspace/ui/workspace-form-dialog.component';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
+import { DialogHelperService } from '../shared/services/dialog-helper.service';
 
 @Component({
   selector: 'app-shell',
@@ -93,18 +94,25 @@ export class AppShellComponent implements OnInit {
     this.store.load();
   }
 
-  createWorkspace() {
-    const dialogRef = this.dialogService.open(WorkspaceFormDialogComponent, {
-    context: { mode: 'create' } as WorkspaceFormData,
-    contentClass: 'sm:max-w-xl w-full',
-  });
+  private readonly dialogs = inject(DialogHelperService)
 
-    dialogRef.closed$.subscribe((result: any) => {
-      if (!result) return;
+  // createWorkspace() {
+  //   const dialogRef = this.dialogService.open(WorkspaceFormDialogComponent, {
+  //   context: { mode: 'create' } as WorkspaceFormData,
+  //   contentClass: 'sm:max-w-xl w-full',
+  // });
 
-      console.log(result);
-      this.store.create({ name: result.name });
-      toast.success('Workspace created', { description: result.name });
-    });
+  //   dialogRef.closed$.subscribe((result: any) => {
+  //     if (!result) return;
+
+  //     console.log(result);
+  //     this.store.create({ name: result.name });
+  //     toast.success('Workspace created', { description: result.name });
+  //   });
+  // }
+  //
+  async createWorkspace() {
+      const name = await this.dialogs.promptText({ title: 'New Workspace', label: 'Name' });
+      if (name) this.store.create({ name });
   }
 }

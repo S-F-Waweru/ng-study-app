@@ -7,6 +7,7 @@ import { ScribbleStore } from '../data-access/scribble.store';
 
 import { Scribble } from '../data-access/scribble.model';
 import { ActiveScopeStore } from '../../../core/store/active-scope.store';
+import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
 
 @Component({
   selector: 'app-scribble-panel',
@@ -62,6 +63,8 @@ export class ScribblePanelComponent {
 
   private readonly sceneChanges$ = new Subject<{ id: string; title: string; canvasData: string }>();
 
+  private readonly dialogs = inject(DialogHelperService)
+
   constructor() {
     effect(() => {
       const scope = this.activeScope.scope();
@@ -75,11 +78,15 @@ export class ScribblePanelComponent {
       .subscribe(payload => this.store.updateCanvas(payload));
   }
 
-  createDraft() {
+  async createDraft() {
     const scope = this.activeScope.scope();
     if (!scope) return;
-    const title = prompt('Scribble title') ?? 'Untitled';
-    this.store.create({ ...scope, title, canvasData: '{}' });
+    const title = await this.dialogs.promptText({title : "create Note",label : "title" })
+
+    // const title = prompt('Scribble title') ?? 'Untitled';
+    if (title) {
+      this.store.create({ ...scope, title, canvasData: '{}' });
+    }
   }
 
   select(scribble: Scribble) {
@@ -91,8 +98,10 @@ export class ScribblePanelComponent {
     this.sceneChanges$.next({ id: scribble.id, title: scribble.title, canvasData });
   }
 
-  remove(scribble: Scribble) {
-    if (confirm(`Delete "${scribble.title}"?`)) {
+  async remove(scribble: Scribble) {
+    const confirmed = await this.dialogs.confirm({ title: 'Delete scribble', message: `Delete "${scribble.title}"?"  This cannot be undone.` });
+
+    if (confirmed) {
       this.store.remove(scribble.id);
       this.selected.set(null);
     }

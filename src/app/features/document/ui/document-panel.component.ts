@@ -1,13 +1,15 @@
-import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, viewChild, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { LucideAngularModule, Upload, FileText, Trash2 } from 'lucide-angular';
+import { LucideAngularModule, Upload, FileText, Trash2, Eye} from 'lucide-angular';
 import { DocumentStore } from '../data-access/document.store';
 import { ActiveScopeStore } from '../../../core/store/active-scope.store';
+import { DocumentViewerComponent } from './document-viewer.component';
+import { Document } from '../data-access/document.model';
 
 @Component({
   selector: 'app-document-panel',
   standalone: true,
-  imports: [HlmButtonImports, LucideAngularModule],
+  imports: [HlmButtonImports, LucideAngularModule, DocumentViewerComponent],
   template: `
     <div class="p-4 space-y-3">
       <div class="flex items-center justify-between">
@@ -37,14 +39,30 @@ import { ActiveScopeStore } from '../../../core/store/active-scope.store';
               <lucide-icon [img]="FileText" class="w-4 h-4 text-muted-foreground shrink-0" />
               <span class="text-sm text-card-foreground truncate">{{ doc.filename }}</span>
             </div>
-            <button hlmBtn variant="ghost" size="icon" (click)="store.remove(doc.id)">
-              <lucide-icon [img]="Trash2" class="w-4 h-4" />
-            </button>
+
+            <div>
+                <button hlmBtn variant="ghost" size="icon" (click)="select(doc)">
+                  <lucide-icon [img]="Eye" class="w-4 h-4" />
+                </button>
+                <button hlmBtn variant="ghost" size="icon" (click)="store.remove(doc.id)">
+                  <lucide-icon [img]="Trash2" class="w-4 h-4" />
+                </button>
+            </div>
+
           </li>
         } @empty {
           <p class="text-xs text-muted-foreground">No documents in this scope yet.</p>
         }
       </ul>
+
+
+      <div class="flex-1">
+        @if (selected(); as doc) {
+          <app-document-viewer [document]="doc" />
+        } @else {
+          <p class="p-4 text-muted-foreground text-sm">Select a document to preview.</p>
+        }
+      </div>
     </div>
   `,
 })
@@ -56,6 +74,7 @@ export class DocumentPanelComponent {
   protected readonly Upload = Upload;
   protected readonly FileText = FileText;
   protected readonly Trash2 = Trash2;
+  protected readonly Eye = Eye;
 
   constructor() {
     effect(() => {
@@ -72,5 +91,12 @@ export class DocumentPanelComponent {
       this.store.upload({ scope, file });
     }
     input.value = ''; // allow re-selecting the same file later
+  }
+
+  protected readonly selected = signal<Document | null>(null);
+
+  select(doc: Document) {
+    console.log(doc)
+    this.selected.set(doc);
   }
 }

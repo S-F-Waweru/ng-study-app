@@ -1,0 +1,48 @@
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background: var(--background);
+  }
+
+  body {
+    @apply min-h-dvh bg-background text-foreground antialiased;
+    margin: 0;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 28%, transparent);
+  }
+}
+
+@layer components {
+  .theme-select {
+    @apply h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50;
+  }
+}
+
+
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
