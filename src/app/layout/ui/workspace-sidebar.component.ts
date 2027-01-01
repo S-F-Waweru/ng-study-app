@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
-import { LucideAngularModule, Bot, CircleUser, Layers, LogOut, Palette, Pencil, Plus } from 'lucide-angular';
+import { LucideAngularModule, Bot, CircleUser, Layers, LogOut, Palette, Pencil, Plus, UserPlus } from 'lucide-angular';
 import { firstValueFrom } from 'rxjs';
 import { WorkspaceStore } from '../../features/workspace/data-access/workspace.store';
 import { UpdateWorkspaceRequest, Workspace } from '../../features/workspace/data-access/workspace.model';
@@ -92,6 +92,10 @@ import { DialogHelperService } from '../../shared/services/dialog-helper.service
             <lucide-icon [img]="Bot" class="w-4 h-4" />
             AI settings
           </a>
+          <a routerLink="/settings/invites" class="list-row md:text-sm">
+            <lucide-icon [img]="UserPlus" class="w-4 h-4" />
+            Invite people
+          </a>
         }
 
         <div class="flex items-center gap-1">
@@ -126,6 +130,7 @@ export class WorkspaceSidebarComponent implements OnInit {
   protected readonly Bot = Bot;
   protected readonly CircleUser = CircleUser;
   protected readonly LogOut = LogOut;
+  protected readonly UserPlus = UserPlus;
 
   ngOnInit() {
     this.store.load();
