@@ -14,7 +14,7 @@ export interface ConfirmDialogContext {
   imports: [...HlmDialogImports, ...HlmButtonImports],
   template: `
     <hlm-dialog-header>
-      <h3 hlmDialogTitle>{{ context.title }}</h3>
+      <h3 hlmDialogTitle class="font-display">{{ context.title }}</h3>
       <p hlmDialogDescription>{{ context.message }}</p>
     </hlm-dialog-header>
     <hlm-dialog-footer>

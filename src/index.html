@@ -6,13 +6,10 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
   <script>
     (() => {
       try {
-        const key = 'ng-study-app.theme.v1';
+        const key = 'ng-study-app.theme.v2';
         const saved = JSON.parse(localStorage.getItem(key) || '{}');
         const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
         const dark = saved.mode === 'dark' || (saved.mode !== 'light' && systemDark);
@@ -20,7 +17,7 @@
 
         root.classList.toggle('dark', dark);
         root.dataset.palette = saved.palette || 'indigo';
-        root.dataset.uiFont = saved.uiFont || 'inter';
+        root.dataset.uiFont = saved.uiFont || 'handwritten';
         root.dataset.editorFont = saved.editorFont || 'sans';
         root.dataset.density = saved.density || 'comfortable';
         root.dataset.radius = saved.radius || 'soft';

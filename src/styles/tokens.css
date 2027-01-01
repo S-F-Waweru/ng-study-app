@@ -1,73 +1,288 @@
+/* Global token layers.
+   Layer A — semantic colors (what a color means).
+   Layer B — foundation tokens: typography, shape, layout, motion.
+   Palette / font / density / radius selectors live here so the ThemeService
+   attributes (`data-palette`, `data-ui-font`, `data-editor-font`, `data-density`,
+   `data-radius` + `.dark`) are all handled in one place. */
+
 :root {
   color-scheme: light;
 
-  --font-sans:
-    'Caveat',-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
-    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  /* Typography — a pencil case: Patrick Hand writes, Caveat titles. */
+  --font-sans: 'Patrick Hand', 'Segoe Print', 'Bradley Hand', cursive;
+  /* Reading faces: a book serif remains for the serif note preset. */
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Times New Roman', serif;
+  --font-hand: 'Caveat', 'Segoe Script', 'Bradley Hand', cursive;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-editor: var(--font-sans);
+  --font-heading: var(--font-hand);
+  --editor-font-size: 1.125rem;
+  --editor-line-height: 2.05rem;
+  --editor-measure: 70ch;
 
+  /* Book surfaces: the sheet you write on, its graphite ink, and the desk beneath it. */
+  --paper: oklch(0.99 0.012 95);
+  --paper-foreground: oklch(0.25 0.008 60);
+  --desk: oklch(0.93 0.035 85);
+
+  /* Notebook details: faint blue rules, the red margin line, and a wobbly pen-drawn corner. */
+  --notebook-rule: oklch(0.6 0.06 245 / 24%);
+  --notebook-margin: oklch(0.55 0.19 27 / 58%);
+  --sketch-radius: 0.8rem 0.45rem 0.9rem 0.5rem / 0.5rem 0.9rem 0.45rem 0.8rem;
+
+  /* Artist's pencil case: marker washes for stickers, chips and page tints. */
+  --marker-yellow: oklch(0.92 0.14 98);
+  --marker-pink: oklch(0.88 0.1 350);
+  --marker-mint: oklch(0.9 0.085 165);
+  --marker-blue: oklch(0.88 0.07 240);
+  --marker-orange: oklch(0.9 0.11 65);
+
+  /* Shape and layout */
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.147 0.004 49.25);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.25);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.25);
-  --primary: oklch(0.216 0.006 56.043);
-  --primary-foreground: oklch(0.985 0.001 106.423);
-  --secondary: oklch(0.97 0.001 106.424);
-  --secondary-foreground: oklch(0.216 0.006 56.043);
-  --muted: oklch(0.97 0.001 106.424);
-  --muted-foreground: oklch(0.553 0.013 58.071);
-  --accent: oklch(0.97 0.001 106.424);
-  --accent-foreground: oklch(0.216 0.006 56.043);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.923 0.003 48.717);
-  --input: oklch(0.923 0.003 48.717);
-  --ring: oklch(0.709 0.01 56.259);
-  --sidebar: oklch(0.985 0.001 106.423);
-  --sidebar-foreground: oklch(0.147 0.004 49.25);
-  --sidebar-primary: oklch(0.216 0.006 56.043);
-  --sidebar-primary-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-accent: oklch(0.97 0.001 106.424);
-  --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
-  --sidebar-border: oklch(0.923 0.003 48.717);
-  --sidebar-ring: oklch(0.709 0.01 56.259);
+  --control-height: 2.25rem;
+  --app-sidebar-width: 18rem;
+  --feature-sidebar-width: 16rem;
+  --content-padding: 1rem;
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+
+  /* Semantic colors — light: creamy paper, graphite ink and a blue-pen primary */
+  --background: oklch(0.972 0.02 92);
+  --foreground: oklch(0.26 0.01 60);
+  --card: oklch(0.99 0.012 95);
+  --card-foreground: oklch(0.26 0.01 60);
+  --popover: oklch(0.992 0.01 95);
+  --popover-foreground: oklch(0.26 0.01 60);
+  --primary: oklch(0.46 0.16 264);
+  --primary-foreground: oklch(0.985 0.012 95);
+  --secondary: oklch(0.93 0.045 165);
+  --secondary-foreground: oklch(0.3 0.05 165);
+  --muted: oklch(0.94 0.025 285);
+  --muted-foreground: oklch(0.42 0.02 285);
+  --accent: oklch(0.9 0.13 95);
+  --accent-foreground: oklch(0.28 0.06 70);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.3 0.02 60 / 55%);
+  --input: oklch(0.3 0.02 60 / 55%);
+  --ring: oklch(0.46 0.16 264);
+  --sidebar: oklch(0.95 0.04 95);
+  --sidebar-foreground: oklch(0.26 0.01 60);
+  --sidebar-primary: oklch(0.46 0.16 264);
+  --sidebar-primary-foreground: oklch(0.985 0.012 95);
+  --sidebar-accent: oklch(0.9 0.08 95);
+  --sidebar-accent-foreground: oklch(0.3 0.04 70);
+  --sidebar-border: oklch(0.3 0.03 70 / 50%);
+  --sidebar-ring: oklch(0.46 0.16 264);
+
+  /* Status */
+  --success: oklch(0.55 0.15 150);
+  --success-surface: oklch(0.96 0.035 150);
+  --warning: oklch(0.62 0.16 75);
+  --warning-surface: oklch(0.97 0.05 85);
 }
 
 :root.dark {
   color-scheme: dark;
 
-  --background: oklch(0.147 0.004 49.25);
-  --foreground: oklch(0.985 0.001 106.423);
-  --card: oklch(0.216 0.006 56.043);
-  --card-foreground: oklch(0.985 0.001 106.423);
-  --popover: oklch(0.216 0.006 56.043);
-  --popover-foreground: oklch(0.985 0.001 106.423);
-  --primary: oklch(0.923 0.003 48.717);
-  --primary-foreground: oklch(0.216 0.006 56.043);
-  --secondary: oklch(0.268 0.007 34.298);
-  --secondary-foreground: oklch(0.985 0.001 106.423);
-  --muted: oklch(0.268 0.007 34.298);
-  --muted-foreground: oklch(0.709 0.01 56.259);
-  --accent: oklch(0.268 0.007 34.298);
-  --accent-foreground: oklch(0.985 0.001 106.423);
+  /* Semantic colors — dark: midnight sketchbook under a desk lamp */
+  --background: oklch(0.22 0.02 265);
+  --foreground: oklch(0.93 0.012 90);
+  --card: oklch(0.26 0.022 265);
+  --card-foreground: oklch(0.93 0.012 90);
+  --popover: oklch(0.27 0.022 265);
+  --popover-foreground: oklch(0.93 0.012 90);
+  --primary: oklch(0.78 0.12 250);
+  --primary-foreground: oklch(0.19 0.02 265);
+  --secondary: oklch(0.3 0.035 265);
+  --secondary-foreground: oklch(0.92 0.012 90);
+  --muted: oklch(0.3 0.028 265);
+  --muted-foreground: oklch(0.72 0.025 265);
+  --accent: oklch(0.42 0.1 95);
+  --accent-foreground: oklch(0.95 0.06 95);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.553 0.013 58.071);
-  --sidebar: oklch(0.216 0.006 56.043);
-  --sidebar-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-primary: oklch(0.985 0.001 106.423);
-  --sidebar-primary-foreground: oklch(0.216 0.006 56.043);
-  --sidebar-accent: oklch(0.268 0.007 34.298);
-  --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.553 0.013 58.071);
+  --border: oklch(0.9 0.02 90 / 32%);
+  --input: oklch(0.9 0.02 90 / 34%);
+  --ring: oklch(0.78 0.12 250);
+  --sidebar: oklch(0.185 0.022 265);
+  --sidebar-foreground: oklch(0.93 0.012 90);
+  --sidebar-primary: oklch(0.78 0.12 250);
+  --sidebar-primary-foreground: oklch(0.19 0.02 265);
+  --sidebar-accent: oklch(0.3 0.045 265);
+  --sidebar-accent-foreground: oklch(0.93 0.012 90);
+  --sidebar-border: oklch(0.9 0.02 90 / 32%);
+  --sidebar-ring: oklch(0.78 0.12 250);
+
+  /* Book surfaces — dark */
+  --paper: oklch(0.26 0.018 265);
+  --paper-foreground: oklch(0.93 0.012 90);
+  --desk: oklch(0.16 0.015 265);
+
+  /* Notebook details — dark */
+  --notebook-rule: oklch(0.72 0.05 245 / 22%);
+  --notebook-margin: oklch(0.68 0.17 27 / 48%);
+
+  /* Artist's pencil case — dark */
+  --marker-yellow: oklch(0.6 0.12 95);
+  --marker-pink: oklch(0.55 0.12 350);
+  --marker-mint: oklch(0.55 0.09 165);
+  --marker-blue: oklch(0.52 0.09 245);
+  --marker-orange: oklch(0.6 0.12 60);
+
+  /* Status */
+  --success: oklch(0.72 0.14 150);
+  --success-surface: oklch(0.25 0.055 150);
+  --warning: oklch(0.78 0.14 80);
+  --warning-surface: oklch(0.27 0.05 75);
 }
+
+/* ---- Palette selectors (the default `indigo` palette uses the base values) ---- */
+:root[data-palette='forest'] {
+  --primary: oklch(0.48 0.13 155);
+  --primary-foreground: oklch(0.985 0.01 150);
+  --accent: oklch(0.94 0.04 150);
+  --accent-foreground: oklch(0.27 0.07 155);
+  --ring: oklch(0.57 0.13 155);
+}
+
+:root.dark[data-palette='forest'] {
+  --primary: oklch(0.72 0.13 155);
+  --primary-foreground: oklch(0.16 0.035 155);
+  --accent: oklch(0.26 0.055 155);
+  --accent-foreground: oklch(0.94 0.025 155);
+  --ring: oklch(0.68 0.12 155);
+}
+
+:root[data-palette='amber'] {
+  --primary: oklch(0.58 0.15 65);
+  --primary-foreground: oklch(0.99 0.01 90);
+  --accent: oklch(0.95 0.055 85);
+  --accent-foreground: oklch(0.31 0.08 55);
+  --ring: oklch(0.64 0.14 70);
+}
+
+:root.dark[data-palette='amber'] {
+  --primary: oklch(0.78 0.14 78);
+  --primary-foreground: oklch(0.20 0.04 55);
+  --accent: oklch(0.29 0.055 65);
+  --accent-foreground: oklch(0.95 0.035 85);
+  --ring: oklch(0.74 0.13 75);
+}
+
+:root[data-palette='berry'] {
+  --primary: oklch(0.52 0.20 335);
+  --primary-foreground: oklch(0.99 0.005 335);
+  --accent: oklch(0.95 0.035 335);
+  --accent-foreground: oklch(0.30 0.09 335);
+  --ring: oklch(0.60 0.17 335);
+}
+
+:root.dark[data-palette='berry'] {
+  --primary: oklch(0.73 0.16 335);
+  --primary-foreground: oklch(0.19 0.04 335);
+  --accent: oklch(0.28 0.06 335);
+  --accent-foreground: oklch(0.95 0.025 335);
+  --ring: oklch(0.70 0.15 335);
+}
+
+/* parchment — walnut ink on aged paper, the bound-book palette */
+:root[data-palette='parchment'] {
+  --primary: oklch(0.42 0.055 55);
+  --primary-foreground: oklch(0.98 0.008 85);
+  --accent: oklch(0.93 0.025 80);
+  --accent-foreground: oklch(0.32 0.045 55);
+  --ring: oklch(0.55 0.05 60);
+  /* strokes read as brown ink so frames match the drawn outlines */
+  --border: oklch(0.36 0.04 55 / 62%);
+  --input: oklch(0.36 0.04 55 / 62%);
+  --sidebar-border: oklch(0.36 0.045 55 / 55%);
+  --notebook-rule: oklch(0.56 0.035 235 / 18%);
+}
+
+:root.dark[data-palette='parchment'] {
+  --primary: oklch(0.76 0.06 70);
+  --primary-foreground: oklch(0.22 0.025 55);
+  --accent: oklch(0.3 0.02 70);
+  --accent-foreground: oklch(0.93 0.02 82);
+  --ring: oklch(0.68 0.05 65);
+  --border: oklch(0.86 0.035 78 / 38%);
+  --input: oklch(0.86 0.035 78 / 40%);
+  --sidebar-border: oklch(0.86 0.035 78 / 34%);
+  --notebook-rule: oklch(0.74 0.035 235 / 20%);
+}
+
+/* ---- Font, density and radius selectors ---- */
+:root[data-ui-font='inter'] {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+:root[data-ui-font='system'] {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root[data-ui-font='handwritten'] {
+  --font-sans: 'Patrick Hand', 'Segoe Print', 'Bradley Hand', cursive;
+}
+
+:root[data-editor-font='sans'] {
+  --font-editor: var(--font-sans);
+  --font-heading: var(--font-hand);
+  --editor-font-size: 1.125rem;
+  --editor-line-height: 2.05rem;
+  --editor-measure: 70ch;
+}
+
+/* Book voice: a real serif on a justified, indented measure. */
+:root[data-editor-font='serif'] {
+  --font-editor: var(--font-serif);
+  --font-heading: var(--font-serif);
+  --editor-font-size: 1.125rem;
+  --editor-line-height: 2.05rem;
+  --editor-measure: 66ch;
+}
+
+/* Journal voice: Caveat in a larger size, the way a marker note reads. */
+:root[data-editor-font='handwritten'] {
+  --font-editor: var(--font-hand);
+  --font-heading: var(--font-hand);
+  --editor-font-size: 1.3rem;
+  --editor-line-height: 2.3rem;
+  --editor-measure: 60ch;
+}
+
+:root[data-density='compact'] {
+  --control-height: 2rem;
+  --content-padding: 0.75rem;
+}
+
+:root[data-density='comfortable'] {
+  --control-height: 2.25rem;
+  --content-padding: 1rem;
+}
+
+:root[data-radius='square'] { --radius: 0.25rem; }
+:root[data-radius='soft'] { --radius: 0.625rem; }
+:root[data-radius='round'] { --radius: 1rem; }
 
 @theme inline {
   --color-success: var(--success);
   --color-success-surface: var(--success-surface);
   --color-warning: var(--warning);
   --color-warning-surface: var(--warning-surface);
+  --color-paper: var(--paper);
+  --color-paper-foreground: var(--paper-foreground);
+  --color-desk: var(--desk);
+  /* Pencil-case utilities: font-notebook, font-scribble, text-graphite, bg-ruled… */
+  --font-notebook: 'Patrick Hand', 'Segoe Print', 'Bradley Hand', cursive;
+  --font-scribble: 'Caveat', 'Segoe Script', 'Bradley Hand', cursive;
+  --color-graphite: var(--foreground);
+  --color-ink: var(--foreground);
+  --color-ruled: var(--notebook-rule);
+  --color-margin-rule: var(--notebook-margin);
+  --color-marker-yellow: var(--marker-yellow);
+  --color-marker-pink: var(--marker-pink);
+  --color-marker-mint: var(--marker-mint);
+  --color-marker-blue: var(--marker-blue);
+  --color-marker-orange: var(--marker-orange);
 }

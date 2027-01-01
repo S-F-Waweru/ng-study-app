@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '../../../core/services/api.service';
 import {
+  ChatScopeSummaryDto,
   CreateChatSessionRequest,
   ChatMessage,
   ChatSession,
@@ -22,10 +23,18 @@ export class ChatService {
   }
 
   sendMessage(sessionId: string, request: SendMessageRequest) {
-    return this.api.post<ChatMessage>(`${this.base}/sessions/${sessionId}/messages`, request);
+    return this.api.post<ChatMessage>(`${this.base}/sessions/${sessionId}/messages`, request, {
+      // The backend blocks until the LLM replies (5 min server-side timeout) — allow up to that.
+      timeoutMs: 300_000,
+    });
   }
 
   getSessions(scope: Scope) {
     return this.api.get<ChatSession[]>(`${this.base}/sessions`, scopeToParams(scope));
+  }
+
+  /** What the session can actually retrieve — 0 chunks means the chat has no material. */
+  getScopeSummary(sessionId: string) {
+    return this.api.get<ChatScopeSummaryDto>(`${this.base}/sessions/${sessionId}/scope`);
   }
 }

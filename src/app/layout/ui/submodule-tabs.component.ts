@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 import { NotePanelComponent } from '../../features/note/ui/note-panel.component';
 import { DocumentPanelComponent } from '../../features/document/ui/document-panel.component';
 import { ScribblePanelComponent } from '../../features/scribble/ui/scribble-panel.component';
@@ -10,15 +10,31 @@ type Tab = 'notes' | 'documents' | 'scribbles' | 'chat';
 @Component({
   selector: 'app-submodule-tabs',
   standalone: true,
-  imports: [HlmButtonImports, NotePanelComponent, DocumentPanelComponent, ScribblePanelComponent, ChatPanelComponent],
+  imports: [
+    NotePanelComponent,
+    DocumentPanelComponent,
+    ScribblePanelComponent,
+    ChatPanelComponent,
+    SketchBorderDirective,
+  ],
   template: `
     <div class="flex flex-col h-full">
-      <div class="flex gap-1 border-b border-border px-2 py-1.5">
+      <!-- chapter tabs: book-style rules instead of pill buttons -->
+      <div
+        class="flex gap-5 border-b border-border bg-sidebar px-4 rule-notebook"
+        appSketchBorder="underline"
+        [sketchStrokeWidth]="1.6"
+        [sketchRoughness]="0.8"
+      >
         @for (t of tabs; track t.key) {
           <button
-            hlmBtn
-            [variant]="tab() === t.key ? 'default' : 'ghost'"
-            size="sm"
+            type="button"
+            class="-mb-px px-1 py-2.5 text-[0.95rem] transition-colors font-display hover:text-primary"
+            [appSketchBorder]="tab() === t.key ? 'underline' : 'none'"
+            [sketchStrokeWidth]="2.2"
+            [class.font-semibold]="tab() === t.key"
+            [class.text-primary]="tab() === t.key"
+            [class.text-muted-foreground]="tab() !== t.key"
             (click)="tab.set(t.key)"
           >
             {{ t.label }}

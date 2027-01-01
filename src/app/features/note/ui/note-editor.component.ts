@@ -11,14 +11,27 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { LucideAngularModule, Bold, Italic, List, Table as TableIcon, Image as ImageIcon, Link2, Download } from 'lucide-angular';
 import { Table } from '@tiptap/extension-table';
 import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
+import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 
 @Component({
   selector: 'app-note-editor',
   standalone: true,
-  imports: [HlmButtonImports, LucideAngularModule],
+  imports: [HlmButtonImports, LucideAngularModule, SketchBorderDirective],
+  styles: `
+    :host {
+      display: block;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  `,
   template: `
-    <div class="flex flex-col h-full">
-      <div class="flex gap-1 border-b border-border p-2 flex-wrap">
+    <div
+      class="note-editor rule-ink"
+      appSketchBorder="rect"
+      [sketchStrokeWidth]="1.3"
+      [sketchRoughness]="1.15"
+    >
+      <div class="note-editor__toolbar">
         <button hlmBtn variant="ghost" size="icon" (click)="editor.chain().focus().toggleBold().run()">
           <lucide-icon [img]="Bold" class="w-4 h-4" />
         </button>
@@ -41,7 +54,7 @@ import { DialogHelperService } from '../../../shared/services/dialog-helper.serv
           <lucide-icon [img]="Download" class="w-4 h-4" />
         </button>
       </div>
-      <div #editorHost class="flex-1 overflow-y-auto p-4 prose prose-sm max-w-none"></div>
+      <div #editorHost class="note-editor__scroll"></div>
     </div>
   `,
 })

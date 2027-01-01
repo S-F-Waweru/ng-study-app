@@ -11,7 +11,7 @@ import { DialogHelperService } from '../../../shared/services/dialog-helper.serv
   template: `
     <div class="space-y-1">
       <div class="flex items-center justify-between px-1">
-        <span class="text-xs font-medium text-muted-foreground uppercase">Folders</span>
+        <span class="section-label">Folders</span>
         <button hlmBtn variant="ghost" size="sm" (click)="addRootFolder()">+ New</button>
       </div>
       @for (folder of rootFolders(); track folder.id) {

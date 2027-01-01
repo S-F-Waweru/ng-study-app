@@ -17,6 +17,11 @@ export class FolderService {
     return this.api.get<Folder>(`${this.base}/${id}`);
   }
 
+  /** Flat list of GUIDs: the folder itself + every descendant (backend §3.4). */
+  getDescendants(id: string) {
+    return this.api.get<string[]>(`${this.base}/${id}/descendants`);
+  }
+
   create(request: CreateFolderRequest) {
     return this.api.post<Folder>(this.base, request);
   }

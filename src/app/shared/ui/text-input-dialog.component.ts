@@ -18,7 +18,7 @@ export interface TextInputDialogContext {
   imports: [...HlmDialogImports, ...HlmButtonImports, ...HlmInputImports, FormsModule],
   template: `
     <hlm-dialog-header>
-      <h3 hlmDialogTitle>{{ context.title }}</h3>
+      <h3 hlmDialogTitle class="font-display">{{ context.title }}</h3>
     </hlm-dialog-header>
     <div class="py-2">
       <label class="text-sm text-muted-foreground">{{ context.label }}</label>

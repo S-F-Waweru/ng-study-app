@@ -8,46 +8,60 @@ import { NoteEditorComponent } from './note-editor.component';
 import { debounceTime, Subject } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
+import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 
 @Component({
   selector: 'app-note-panel',
   standalone: true,
-  imports: [HlmButtonImports, LucideAngularModule, NoteEditorComponent],
+  imports: [HlmButtonImports, LucideAngularModule, NoteEditorComponent, SketchBorderDirective],
   template: `
     <div class="flex h-full">
-      <!-- list -->
-      <div class="w-36 border-r border-border p-3 space-y-2 overflow-y-auto">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-muted-foreground uppercase">Notes</span>
-          <button hlmBtn variant="ghost" size="icon" (click)="createDraft()">
-            <lucide-icon [img]="Plus" class="w-4 h-4" />
-          </button>
+      <!-- list: a table of contents on the desk -->
+      <div
+        class="w-52 shrink-0 border-r border-border/70 bg-sidebar/50 rule-ink"
+        appSketchBorder="right"
+        [sketchStrokeWidth]="1.5"
+        [sketchRoughness]="1"
+      >
+        <div class="h-full space-y-1.5 overflow-y-auto p-3">
+          <div class="flex items-center justify-between">
+            <span class="section-label">Notes</span>
+            <button hlmBtn variant="ghost" size="icon" (click)="createDraft()">
+              <lucide-icon [img]="Plus" class="w-4 h-4" />
+            </button>
+          </div>
+
+          @if (noteStore.loading()) {
+            <p class="text-xs text-muted-foreground">Loading…</p>
+          }
+
+          @for (note of noteStore.notes(); track note.id) {
+            <button
+              (click)="select(note)"
+              class="w-full text-left rounded-sm border-l-2 border-transparent px-2 py-2 text-[0.95rem] leading-snug truncate text-foreground hover:bg-accent/35"
+              [class.border-primary]="selected()?.id === note.id"
+              [class.bg-accent]="selected()?.id === note.id"
+            >
+              {{ note.title }}
+            </button>
+          }
         </div>
-
-        @if (noteStore.loading()) {
-          <p class="text-xs text-muted-foreground">Loading…</p>
-        }
-
-        @for (note of noteStore.notes(); track note.id) {
-          <button
-            (click)="select(note)"
-            class="w-full text-left rounded-md px-2 py-1.5 text-xs truncate"
-            [class.bg-muted]="selected()?.id === note.id"
-          >
-            {{ note.title }}
-          </button>
-        }
       </div>
 
       <!-- editor -->
-      <div class="flex-1 p-4">
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col p-4">
         @if (selected(); as note) {
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
+          <div class="flex min-h-0 flex-1 flex-col gap-3">
+            <div
+              class="flex items-center justify-between gap-2 border-b border-border pb-2 rule-ink"
+              appSketchBorder="underline"
+              [sketchStrokeWidth]="1.3"
+              [sketchRoughness]="0.9"
+            >
               <input
                 [value]="note.title"
                 (blur)="saveTitle($event, note)"
-                class="text-lg font-semibold bg-transparent outline-none flex-1 text-foreground"
+                class="font-display text-2xl font-semibold bg-transparent outline-none flex-1 text-foreground"
               />
               <button hlmBtn variant="ghost" size="icon" (click)="remove(note)">
                 <lucide-icon [img]="Trash2" class="w-4 h-4" />
@@ -65,7 +79,7 @@ import { DialogHelperService } from '../../../shared/services/dialog-helper.serv
             />
           </div>
         } @else {
-          <p class="text-muted-foreground text-sm">Select or create a note.</p>
+          <p class="text-sm italic text-muted-foreground">Select or create a note.</p>
         }
       </div>
     </div>

@@ -1,9 +1,29 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, TimeoutError, catchError, map, throwError, timeout } from 'rxjs';
 import { ApiResponse } from '../models/api-responce.models';
 import { environment } from '../../../environments/environment';
 
+/** Extra options for endpoint calls that need behaviour beyond the defaults. */
+export interface ApiRequestOptions {
+  /** Abort the request after this many milliseconds (chat replies can take minutes server-side). */
+  timeoutMs?: number;
+}
+
+/**
+ * Normalised failure for every API call. Carries the HTTP status so callers can
+ * branch on cases like 409 (chat scope emptied) without string matching.
+ */
+export class ApiError extends Error {
+  constructor(
+    readonly statusCode: number,
+    message: string,
+    readonly errors?: Record<string, string[]> | null,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -16,16 +36,22 @@ export class ApiService {
       .pipe(map(res => this.unwrap(res)), catchError(err => this.handleError(err)));
   }
 
-  post<T>(path: string, body: unknown): Observable<T> {
-    return this.http
-      .post<ApiResponse<T>>(`${this.baseUrl}${path}`, body)
-      .pipe(map(res => this.unwrap(res)), catchError(err => this.handleError(err)));
+  post<T>(path: string, body: unknown, options?: ApiRequestOptions): Observable<T> {
+    return this.withTimeout(
+      this.http
+        .post<ApiResponse<T>>(`${this.baseUrl}${path}`, body)
+        .pipe(map(res => this.unwrap(res)), catchError(err => this.handleError(err))),
+      options?.timeoutMs,
+    );
   }
 
-  put<T>(path: string, body: unknown): Observable<T> {
-    return this.http
-      .put<ApiResponse<T>>(`${this.baseUrl}${path}`, body)
-      .pipe(map(res => this.unwrap(res)), catchError(err => this.handleError(err)));
+  put<T>(path: string, body: unknown, options?: ApiRequestOptions): Observable<T> {
+    return this.withTimeout(
+      this.http
+        .put<ApiResponse<T>>(`${this.baseUrl}${path}`, body)
+        .pipe(map(res => this.unwrap(res)), catchError(err => this.handleError(err))),
+      options?.timeoutMs,
+    );
   }
 
   delete<T>(path: string): Observable<T> {
@@ -41,20 +67,41 @@ export class ApiService {
       .pipe(map(res => this.unwrap(res)), catchError(err => this.handleError(err)));
   }
 
+  private withTimeout<T>(request$: Observable<T>, timeoutMs?: number): Observable<T> {
+    if (!timeoutMs) return request$;
+
+    return request$.pipe(
+      timeout(timeoutMs),
+      catchError((error: unknown) => {
+        if (error instanceof TimeoutError) {
+          return throwError(() => new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`));
+        }
+        return throwError(() => error);
+      }),
+    );
+  }
+
   private unwrap<T>(response: ApiResponse<T>): T {
     if (!response) {
       return undefined as T; // 204 No Content — no body to unwrap
     }
     if (!response.isSuccess) {
-      throw new Error(response.message ?? 'Request failed');
+      throw new ApiError(response.statusCode, response.message ?? 'Request failed', response.errors);
     }
     return response.data as T;
   }
 
-  private handleError(error: HttpErrorResponse) {
-    // backend validation/error responses still arrive as ApiResponse<T> in the body even on non-2xx status
-    const body = error.error as ApiResponse<unknown> | undefined;
-    const message = body?.message ?? error.message ?? 'Unexpected network error';
-    return throwError(() => new Error(message));
+  private handleError(error: unknown) {
+    // an ApiError thrown by unwrap() must not be re-wrapped
+    if (error instanceof ApiError) {
+      return throwError(() => error);
+    }
+    if (error instanceof HttpErrorResponse) {
+      // backend validation/error responses still arrive as ApiResponse<T> in the body even on non-2xx status
+      const body = error.error as ApiResponse<unknown> | undefined;
+      const message = body?.message ?? error.message ?? 'Unexpected network error';
+      return throwError(() => new ApiError(error.status, message, body?.errors));
+    }
+    return throwError(() => (error instanceof Error ? error : new Error('Unexpected network error')));
   }
 }

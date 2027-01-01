@@ -1,0 +1,313 @@
+<div class="min-h-dvh bg-background">
+  <header
+    class="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur"
+  >
+    <a routerLink="/" hlmBtn variant="ghost" size="icon" aria-label="Back to workspaces">
+      <lucide-icon [img]="ArrowLeft" class="w-4 h-4" />
+    </a>
+    <div class="min-w-0">
+      <h1 class="text-sm font-medium text-foreground">AI settings</h1>
+      <p class="truncate text-xs text-muted-foreground">
+        Providers, models and prompt configuration used by the assistant.
+      </p>
+    </div>
+    <div class="ml-auto flex items-center gap-2">
+      <button hlmBtn variant="outline" (click)="test()" [disabled]="store.testing() || store.loading()">
+        {{ store.testing() ? 'Testing…' : 'Test connection' }}
+      </button>
+      <button
+        hlmBtn
+        (click)="save()"
+        [disabled]="store.saving() || store.loading() || !canSave()"
+      >
+        {{ store.saving() ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-3xl space-y-6 p-6 pb-16">
+    @if (store.error(); as error) {
+      <div class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        {{ error }}
+      </div>
+    }
+
+    @if (store.loading() && !store.settings()) {
+      <p class="text-sm text-muted-foreground">Loading AI settings…</p>
+    } @else if (store.settings(); as settings) {
+      <!-- Chat provider -->
+      <section class="space-y-4 rounded-lg border border-border bg-card p-4">
+        <div>
+          <h2 class="text-sm font-medium text-card-foreground">Chat provider</h2>
+          <p class="text-xs text-muted-foreground">Used to generate assistant replies.</p>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
+            Provider
+            <select
+              class="theme-select"
+              [value]="chatProvider()"
+              (change)="chatProvider.set($any($event.target).value)"
+            >
+              @for (provider of providers; track provider) {
+                <option [value]="provider">{{ provider }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
+            Model
+            <input
+              hlmInput
+              [value]="chatModel()"
+              (input)="chatModel.set($any($event.target).value)"
+              placeholder="e.g. llama-3.3-70b-versatile"
+            />
+          </label>
+        </div>
+
+        <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
+          Base URL
+          <input
+            hlmInput
+            [value]="chatBaseUrl()"
+            (input)="chatBaseUrl.set($any($event.target).value)"
+            placeholder="e.g. http://localhost:11434 or https://api.groq.com/openai"
+          />
+          <span class="font-normal">
+            Root URL only — the backend appends the provider-specific path (e.g. /v1/chat/completions).
+          </span>
+        </label>
+
+        <div class="space-y-1.5">
+          <label hlmLabel for="chat-api-key" class="text-xs font-medium text-muted-foreground">
+            API key
+            <span class="font-normal">
+              {{ settings.chatApiKeySet ? '— stored (' + settings.chatApiKeyPreview + ')' : '— not set' }}
+            </span>
+          </label>
+          <input
+            hlmInput
+            id="chat-api-key"
+            type="password"
+            autocomplete="off"
+            placeholder="Leave blank to keep current key"
+            [value]="chatApiKeyInput()"
+            [disabled]="chatApiKeyClear()"
+            (input)="chatApiKeyInput.set($any($event.target).value)"
+          />
+          <label class="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+            <input
+              type="checkbox"
+              [checked]="chatApiKeyClear()"
+              (change)="chatApiKeyClear.set($any($event.target).checked)"
+            />
+            Clear the stored key on save
+          </label>
+        </div>
+      </section>
+
+      <!-- Embeddings -->
+      <section class="space-y-4 rounded-lg border border-border bg-card p-4">
+        <div>
+          <h2 class="text-sm font-medium text-card-foreground">Embeddings</h2>
+          <p class="text-xs text-muted-foreground">
+            Used for retrieval over your notes and documents. The model must return exactly
+            <strong>{{ settings.embeddingDimensions }}</strong> dimensions.
+          </p>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
+            Provider
+            <select
+              class="theme-select"
+              [value]="embeddingProvider()"
+              (change)="embeddingProvider.set($any($event.target).value)"
+            >
+              @for (provider of providers; track provider) {
+                <option [value]="provider">{{ provider }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
+            Model
+            <input
+              hlmInput
+              [value]="embeddingModel()"
+              (input)="embeddingModel.set($any($event.target).value)"
+              placeholder="e.g. nomic-embed-text"
+            />
+          </label>
+        </div>
+
+        <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
+          Base URL
+          <input
+            hlmInput
+            [value]="embeddingBaseUrl()"
+            (input)="embeddingBaseUrl.set($any($event.target).value)"
+            placeholder="e.g. http://localhost:11434"
+          />
+        </label>
+
+        <div class="space-y-1.5">
+          <label hlmLabel for="embedding-api-key" class="text-xs font-medium text-muted-foreground">
+            API key
+            <span class="font-normal">
+              {{
+                settings.embeddingApiKeySet
+                  ? '— stored (' + settings.embeddingApiKeyPreview + ')'
+                  : '— not set'
+              }}
+            </span>
+          </label>
+          <input
+            hlmInput
+            id="embedding-api-key"
+            type="password"
+            autocomplete="off"
+            placeholder="Leave blank to keep current key"
+            [value]="embeddingApiKeyInput()"
+            [disabled]="embeddingApiKeyClear()"
+            (input)="embeddingApiKeyInput.set($any($event.target).value)"
+          />
+          <label class="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+            <input
+              type="checkbox"
+              [checked]="embeddingApiKeyClear()"
+              (change)="embeddingApiKeyClear.set($any($event.target).checked)"
+            />
+            Clear the stored key on save
+          </label>
+        </div>
+      </section>
+
+      <!-- Guardrails & template -->
+      <section class="space-y-4 rounded-lg border border-border bg-card p-4">
+        <div>
+          <h2 class="text-sm font-medium text-card-foreground">Guardrails &amp; system prompt</h2>
+          <p class="text-xs text-muted-foreground">
+            Global rules pinned into every chat's system prompt, regardless of workspace.
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-muted-foreground">Guardrails</span>
+            <button hlmBtn type="button" variant="ghost" size="sm" (click)="resetGuardrails()">
+              Reset to default
+            </button>
+          </div>
+          <textarea
+            rows="4"
+            [value]="guardrails()"
+            (input)="onGuardrailsInput($event)"
+            class="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          ></textarea>
+          @if (guardrailsTouched()) {
+            <p class="text-xs text-muted-foreground">
+              Saving with an empty field resets it to the built-in default.
+            </p>
+          }
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-muted-foreground">System prompt template</span>
+            <button hlmBtn type="button" variant="ghost" size="sm" (click)="resetTemplate()">
+              Reset to default
+            </button>
+          </div>
+          <textarea
+            rows="6"
+            [value]="promptTemplate()"
+            (input)="onTemplateInput($event)"
+            class="w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          ></textarea>
+          <p class="text-xs text-muted-foreground">
+            Placeholders: <code>{{ placeholders[0] }}</code>, <code>{{ placeholders[1] }}</code>,
+            <code>{{ placeholders[2] }}</code>
+          </p>
+          @if (missingPlaceholders().length > 0) {
+            <p class="text-xs text-warning">
+              Missing placeholders: {{ missingPlaceholders().join(', ') }} — that context will simply be
+              dropped from the prompt.
+            </p>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Test report -->
+    @if (store.report(); as report) {
+      <section class="space-y-3">
+        <h2 class="text-sm font-medium text-foreground">Connection test</h2>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="space-y-2 rounded-lg border border-border bg-card p-4">
+            <div class="flex items-center gap-2">
+              <lucide-icon
+                [img]="report.chat.success ? CircleCheck : CircleX"
+                class="w-4 h-4"
+                [class.text-success]="report.chat.success"
+                [class.text-destructive]="!report.chat.success"
+              />
+              <span class="text-sm font-medium text-card-foreground">Chat</span>
+              @if (report.chat.success && report.chat.modelAvailable) {
+                <span class="ml-auto rounded bg-success-surface px-1.5 py-0.5 text-xs text-success">
+                  Model available
+                </span>
+              }
+            </div>
+            <p class="text-xs text-muted-foreground">{{ report.chat.message }}</p>
+
+            @if (!report.chat.modelAvailable && report.chat.models.length > 0) {
+              <div class="text-xs text-muted-foreground">
+                <p class="font-medium">Available models (first 10):</p>
+                <ul class="list-inside list-disc">
+                  @for (model of report.chat.models.slice(0, 10); track model) {
+                    <li>{{ model }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+
+          <div class="space-y-2 rounded-lg border border-border bg-card p-4">
+            <div class="flex items-center gap-2">
+              <lucide-icon
+                [img]="report.embeddings.success ? CircleCheck : CircleX"
+                class="w-4 h-4"
+                [class.text-success]="report.embeddings.success"
+                [class.text-destructive]="!report.embeddings.success"
+              />
+              <span class="text-sm font-medium text-card-foreground">Embeddings</span>
+              @if (report.embeddings.dimensionsMatchSchema) {
+                <span class="ml-auto rounded bg-success-surface px-1.5 py-0.5 text-xs text-success">
+                  {{ report.embeddings.dimensions }} dims
+                </span>
+              }
+            </div>
+            <p class="text-xs text-muted-foreground">{{ report.embeddings.message }}</p>
+          </div>
+        </div>
+
+        @if (!report.embeddings.dimensionsMatchSchema) {
+          <div
+            class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-surface px-3 py-2 text-xs text-warning"
+          >
+            <lucide-icon [img]="Wrench" class="mt-0.5 w-4 h-4 shrink-0" />
+            <span>
+              This embedding model does not return 768 dimensions, so it cannot be used with the
+              current vector index. Saving it will make retrieval fail — pick a 768-dim model such as
+              <code>nomic-embed-text</code>.
+            </span>
+          </div>
+        }
+      </section>
+    }
+  </main>
+</div>
