@@ -1,9 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { RegistrationMode } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthPageComponent } from './auth-page.component';
 import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
@@ -27,10 +28,18 @@ import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
         <p class="text-sm">Open the link to finish creating your account, then sign in.</p>
         <a hlmBtn routerLink="/login" class="w-full">Go to sign in</a>
       </app-auth-page>
-    } @else {
+    } @else if (blocked(); as reason) {
+      <app-auth-page [heading]="reason.heading" [intro]="reason.text">
+        <a hlmBtn routerLink="/login" class="w-full">Go to sign in</a>
+      </app-auth-page>
+    } @else if (mode()) {
       <app-auth-page
         heading="Create your account"
-        intro="Keep your notes, documents and sketches in one place."
+        [intro]="
+          mode() === 'Setup' && !invite
+            ? 'Set up this StudyApp with the admin email address. Everyone else needs an invitation.'
+            : 'Keep your notes, documents and sketches in one place.'
+        "
       >
         <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
           <div class="space-y-1.5">
@@ -45,6 +54,7 @@ import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
               type="email"
               formControlName="email"
               autocomplete="username"
+              [readonly]="!!invite"
             />
             @if (form.controls.email.touched && form.controls.email.invalid) {
               <p class="text-xs text-destructive">Enter a valid email address.</p>
@@ -89,16 +99,39 @@ import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
 export class RegisterComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+
+  /** From the invitation link: `/register?email=…&invite=…` */
+  protected readonly invite = this.params.get('invite');
+  protected readonly mode = signal<RegistrationMode | null>(null);
+  protected readonly blocked = computed(() => {
+    if (this.mode() === 'Closed')
+      return { heading: 'Sign-up is closed', text: 'New accounts are closed right now.' };
+    if (this.mode() === 'InviteOnly' && !this.invite)
+      return {
+        heading: 'You need an invitation',
+        text: 'StudyApp accounts are by invitation. Ask the person who runs it to invite you, then open the link they send.',
+      };
+    return null;
+  });
 
   protected readonly hint = PASSWORD_HINT;
   protected readonly form = inject(NonNullableFormBuilder).group({
     displayName: ['', Validators.maxLength(100)],
-    email: ['', [Validators.required, Validators.email]],
+    email: [this.params.get('email') ?? '', [Validators.required, Validators.email]],
     password: ['', newPasswordValidators],
   });
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly sentTo = signal<string | null>(null);
+
+  constructor() {
+    // if the check fails, show the form: the server decides anyway and explains a refusal
+    this.auth.registrationMode().then(
+      (mode) => this.mode.set(mode),
+      () => this.mode.set('Open'),
+    );
+  }
 
   protected async submit() {
     this.form.markAllAsTouched();
@@ -107,7 +140,7 @@ export class RegisterComponent {
     this.busy.set(true);
     this.error.set(null);
     try {
-      const outcome = await this.auth.register(email.trim(), password, displayName.trim() || null);
+      const outcome = await this.auth.register(email.trim(), password, displayName.trim() || null, this.invite);
       if (outcome === 'confirm-email') this.sentTo.set(email.trim());
       else await this.router.navigateByUrl('/');
     } catch (error) {

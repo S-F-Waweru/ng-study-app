@@ -9,6 +9,7 @@ const ANONYMOUS = new Set(
   [
     'login',
     'register',
+    'registration',
     'refresh',
     'logout',
     'forgot-password',

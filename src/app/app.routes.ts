@@ -62,5 +62,12 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/ai-settings/ui/ai-settings.component').then((m) => m.AiSettingsComponent),
   },
+  {
+    path: 'settings/invites',
+    title: 'Invite people · StudyApp',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/auth/invites.component').then((m) => m.InvitesComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

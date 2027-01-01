@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiError, ApiService } from '../services/api.service';
-import { AuthMessage, AuthTokens, AuthUser } from './auth.model';
+import { AuthMessage, AuthTokens, AuthUser, RegistrationMode } from './auth.model';
 
 export const REFRESH_TOKEN_KEY = 'studyapp.refreshToken';
 const REFRESH_LOCK = 'studyapp.refresh';
@@ -54,14 +54,24 @@ export class AuthService {
     this.store(await firstValueFrom(this.api.post<AuthTokens>('/auth/login', { email, password })));
   }
 
+  async registrationMode(): Promise<RegistrationMode> {
+    return (await firstValueFrom(this.api.get<{ mode: RegistrationMode }>('/auth/registration'))).mode;
+  }
+
   /** Resolves to 'confirm-email' when the server wants the address confirmed before sign-in. */
   async register(
     email: string,
     password: string,
     displayName: string | null,
+    inviteToken: string | null = null,
   ): Promise<'signed-in' | 'confirm-email'> {
     const result = await firstValueFrom(
-      this.api.post<AuthTokens | AuthMessage>('/auth/register', { email, password, displayName }),
+      this.api.post<AuthTokens | AuthMessage>('/auth/register', {
+        email,
+        password,
+        displayName,
+        inviteToken,
+      }),
     );
     if (!('accessToken' in result)) return 'confirm-email';
     this.store(result);

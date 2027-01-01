@@ -1,6 +1,6 @@
 import { Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Bot, Layers, LucideAngularModule, Moon, Palette, Sun } from 'lucide-angular';
+import { Bot, Layers, LucideAngularModule, Moon, Palette, Sun, UserPlus } from 'lucide-angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 
@@ -25,6 +25,9 @@ import { ThemeService } from '../../core/theme/theme.service';
       @if (auth.isAdmin()) {
         <a routerLink="/settings/ai" class="tray-item" aria-label="AI settings" title="AI settings">
           <lucide-icon [img]="Bot" class="h-5 w-5" />
+        </a>
+        <a routerLink="/settings/invites" class="tray-item" aria-label="Invite people" title="Invite people">
+          <lucide-icon [img]="UserPlus" class="h-5 w-5" />
         </a>
       }
       <a routerLink="/settings/appearance" class="tray-item" aria-label="Appearance" title="Appearance">
@@ -52,4 +55,5 @@ export class NavRailComponent {
   protected readonly Moon = Moon;
   protected readonly Palette = Palette;
   protected readonly Sun = Sun;
+  protected readonly UserPlus = UserPlus;
 }
