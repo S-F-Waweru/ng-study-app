@@ -22,7 +22,7 @@ import {
   UI_FONTS,
 } from './theme.model';
 
-const STORAGE_KEY = 'ng-study-app.theme.v2';
+const STORAGE_KEY = 'ng-study-app.theme.v3';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {

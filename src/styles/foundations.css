@@ -1,44 +1,11 @@
-@utility bg-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
+/* The gradient wall behind everything. */
+@utility bg-backdrop {
+  background: var(--backdrop) fixed;
 }
 
-/* Loose marker washes across the desk — the colourful mess of an artist's book. */
-@utility bg-art-wash {
-  background-image:
-    radial-gradient(
-      55rem 34rem at 105% -5%,
-      color-mix(in oklch, var(--marker-pink) 20%, transparent),
-      transparent 65%
-    ),
-    radial-gradient(
-      50rem 32rem at -10% 105%,
-      color-mix(in oklch, var(--marker-mint) 24%, transparent),
-      transparent 65%
-    ),
-    radial-gradient(
-      42rem 28rem at 85% 105%,
-      color-mix(in oklch, var(--marker-yellow) 22%, transparent),
-      transparent 70%
-    );
-  background-attachment: fixed;
-}
-
-/* A sheet of ruled notebook paper: faint blue rules plus the red margin line. */
-/* Not named bg-ruled: the --color-ruled token already generates that class and would win. */
-@utility paper-ruled {
-  background-color: var(--paper);
-  background-image:
-    linear-gradient(to right, var(--notebook-margin) 0 1.5px, transparent 1.5px),
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0 calc(var(--notebook-line, 1.95rem) - 1px),
-      var(--notebook-rule) calc(var(--notebook-line, 1.95rem) - 1px) var(--notebook-line, 1.95rem)
-    );
-  background-origin: content-box;
-  background-position: -0.85rem 0, 0 0;
-  background-size: 1.5px 100%, auto;
-  background-repeat: no-repeat, repeat;
+/* The translucent panel the app sits in. */
+@utility bg-frame {
+  background: var(--frame);
 }
 
 @layer base {
@@ -48,15 +15,19 @@
 
   html {
     font-family: var(--font-sans);
+    /* every size is in rem, so this scales the whole app: 16px on phones up to 20px on large monitors */
+    font-size: clamp(100%, 0.875rem + 0.2vw, 125%);
+    -webkit-text-size-adjust: 100%;
     background: var(--background);
   }
 
   body {
     @apply min-h-dvh bg-background text-foreground antialiased;
+    font-weight: 450;
     margin: 0;
   }
 
-  /* Paper grain sits over the whole app like the tooth of a cheap notebook page. */
+  /* Paper grain over the whole app: the one texture every surface shares. */
   body::after {
     content: '';
     position: fixed;
@@ -65,31 +36,18 @@
     pointer-events: none;
     opacity: 0.22;
     mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
-    background-size: 160px 160px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
   }
 
   :root.dark body::after {
     mix-blend-mode: screen;
-    opacity: 0.1;
+    opacity: 0.09;
   }
 
-  /* Headings are lettered in Caveat and sit a hair off the ruler. */
   :is(h1, h2, h3, h4) {
     font-family: var(--font-heading);
-    font-weight: 600;
-  }
-
-  :is(h1, h2, h3, h4):nth-of-type(3n + 1) {
-    transform: rotate(-0.45deg) translateY(0.5px);
-  }
-
-  :is(h1, h2, h3, h4):nth-of-type(3n + 2) {
-    transform: rotate(0.35deg) translateY(-0.4px);
-  }
-
-  :is(h1, h2, h3, h4):nth-of-type(3n) {
-    transform: rotate(-0.2deg);
+    font-weight: 500;
+    letter-spacing: -0.015em;
   }
 
   button,
@@ -112,29 +70,74 @@
 
 @layer components {
   .theme-select {
-    @apply h-9 w-full rounded-[3px] border border-input bg-background px-2 text-sm text-foreground;
+    @apply h-10 w-full rounded-lg border border-input bg-card px-2 text-base text-foreground md:text-sm;
     @apply focus-visible:outline-none;
   }
 
-  /* Book voice: headings, wordmarks and section labels follow the chosen note typography,
-     so the whole workspace reads like the same printed volume as the editor. */
   .font-display {
     font-family: var(--font-heading);
-    font-weight: 600;
+    font-weight: 500;
+    letter-spacing: -0.015em;
   }
 
   .section-label {
-    font-family: var(--font-sans);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-    color: var(--primary);
+    @apply text-lg font-medium text-foreground;
+    letter-spacing: -0.01em;
+  }
+
+  /* A white card on the frame. */
+  .surface {
+    @apply rounded-2xl bg-card text-card-foreground;
+    box-shadow: var(--lift-2);
+  }
+
+  /* A group of controls sharing one rounded white tray. */
+  .tray {
+    @apply flex items-center gap-1 rounded-xl bg-card p-1;
+    box-shadow: var(--lift-1);
+  }
+
+  .tray-item {
+    @apply flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;
+  }
+
+  .tray-item.is-active,
+  .tray-item[aria-selected='true'] {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  /* One row in a list: workspaces, notes, documents, scribbles. */
+  .list-row {
+    @apply flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-base text-foreground transition-colors hover:bg-muted md:min-h-10;
+  }
+
+  .list-row.is-active {
+    @apply bg-accent font-medium text-accent-foreground;
+  }
+
+  /* Editable or plain title of the open note, document or scribble. */
+  .detail-title {
+    @apply block w-full truncate bg-transparent px-1 text-xl text-foreground outline-none;
+    font-family: var(--font-heading);
+    font-weight: 500;
+  }
+
+  .paper-card {
+    @apply space-y-4 rounded-2xl bg-card p-5 text-card-foreground sm:p-7;
+    box-shadow: var(--lift-2);
+  }
+
+  .paper-card h2 {
+    @apply text-xl;
+  }
+
+  .text-area {
+    @apply w-full resize-y rounded-lg border border-input bg-card px-3 py-2 text-base text-foreground outline-none md:text-sm;
   }
 
   /* Assistant markdown in the chat panel — token-driven, mirrors the note editor typography. */
   .chat-markdown {
-    @apply text-[0.95rem] leading-[1.7] text-foreground;
+    @apply text-base leading-[1.7] text-foreground;
     overflow-wrap: anywhere;
   }
 
@@ -205,7 +208,7 @@
     margin-block: 0.75rem;
     overflow-x: auto;
     border: 1px solid var(--border);
-    border-radius: var(--sketch-radius);
+    border-radius: var(--radius);
     background: color-mix(in oklch, var(--foreground) 6%, var(--background));
     padding: 0.75rem 1rem;
   }
@@ -220,7 +223,7 @@
     margin-block: 0.75rem;
     border-left: 3px solid color-mix(in oklch, var(--primary) 60%, transparent);
     border-radius: 2px;
-    background: color-mix(in oklch, var(--marker-mint) 22%, transparent);
+    background: color-mix(in oklch, var(--accent) 22%, transparent);
     padding: 0.4rem 0.75rem;
     color: var(--muted-foreground);
   }
@@ -233,7 +236,7 @@
 
   /* Retrieved-source chips under an assistant answer. */
   .chat-source-chip {
-    @apply inline-flex max-w-full items-center gap-1 rounded-full border border-secondary-foreground/25 bg-marker-mint/40 px-2 py-0.5 text-[0.72rem] text-secondary-foreground transition-colors hover:bg-marker-mint/60;
+    @apply inline-flex max-w-full items-center gap-1 rounded-full bg-card px-3 py-1 text-sm text-foreground transition-colors hover:bg-accent;
   }
 
   /* Inline [S1] citations — anchors injected into rendered markdown, so the
@@ -242,7 +245,7 @@
     display: inline-flex;
     align-items: baseline;
     border-radius: 9999px;
-    background: color-mix(in oklch, var(--marker-mint) 45%, transparent);
+    background: color-mix(in oklch, var(--accent) 45%, transparent);
     padding: 0 0.35em;
     font-size: 0.78em;
     font-weight: 600;
@@ -251,7 +254,7 @@
   }
 
   .chat-markdown a.chat-citation:hover {
-    background: color-mix(in oklch, var(--marker-mint) 70%, transparent);
+    background: color-mix(in oklch, var(--accent) 70%, transparent);
   }
 
   .chat-markdown hr {
@@ -283,78 +286,42 @@
   }
 }
 
-
-
-/* ---------- Pencil skin ----------
-   Authored outside @layer so it beats the utilities: every bordered, rounded
-   control gets a slightly wobbly pen-drawn corner. Circles stay circles. */
-:where([class*='rounded-'])[class*='border']:not(.rounded-full):not([class*='rounded-full']) {
-  border-radius: var(--sketch-radius);
-}
-
 .theme-select {
-  border-radius: var(--sketch-radius);
+  color-scheme: inherit;
 }
 
-/* The rough.js outline is the border; hide the CSS one where sketching works. */
-[appSketchBorder] {
-  border-color: transparent;
-  box-shadow: none;
+/* Depth */
+.lift-1 {
+  box-shadow: var(--lift-1);
 }
 
-/* Focus is a pencil circle, not a glowing ring. Unlayered so the dashed outline
-   beats component `outline-none` utilities. */
+.lift-2 {
+  box-shadow: var(--lift-2);
+}
+
+.lift-3,
+[data-slot='dialog-content'] {
+  box-shadow: var(--lift-3);
+}
+
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px dashed color-mix(in oklch, var(--primary) 70%, transparent);
-  outline-offset: 3px;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
-/* Hand-drawn section rules: notebook lines instead of dotted CSS borders.
-   Plain colour tokens only — rough.js writes `--sketch-stroke` into an SVG
-   presentation attribute, where `color-mix()` is not reliably parsed. */
-.rule-notebook {
-  --sketch-stroke: var(--notebook-rule);
-}
+/* Fingers need bigger targets than a mouse. */
+@media (pointer: coarse) {
+  [data-slot='button'],
+  [data-slot='input'],
+  .theme-select,
+  .tray-item {
+    min-height: 2.75rem;
+  }
 
-.rule-sidebar {
-  --sketch-stroke: var(--sidebar-border);
-}
-
-/* Softer graphite pencil outline for cards, rails and page frames. */
-.rule-ink {
-  --sketch-stroke: var(--border);
-}
-
-/* Variant-coloured pencil outlines around helm buttons. */
-[hlmBtn][data-variant='default'] {
-  --sketch-stroke: var(--primary-foreground);
-}
-
-[hlmBtn][data-variant='outline'] {
-  --sketch-stroke: var(--primary);
-}
-
-[hlmBtn][data-variant='secondary'] {
-  --sketch-stroke: var(--secondary-foreground);
-}
-
-[hlmBtn][data-variant='destructive'] {
-  --sketch-stroke: var(--destructive);
-}
-
-[hlmBtn][data-variant='ghost'] {
-  --sketch-stroke: var(--muted-foreground);
-}
-
-/* Nowhere to draw (e.g. a bare root input): fall back to a static wobbly border. */
-.sketch-fallback {
-  border: 1.5px solid var(--border) !important;
-  border-radius: var(--sketch-radius) !important;
-}
-
-/* Text links don't need a box drawn around them. */
-[data-variant='link'] > svg[aria-hidden='true'] {
-  display: none;
+  [data-slot='button'],
+  .tray-item {
+    min-width: 2.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -369,3 +336,17 @@
 }
 
 
+
+/* The PDF viewer's 100% height only works if its own element has one. */
+ngx-extended-pdf-viewer {
+  display: block;
+  height: 100%;
+}
+
+ngx-extended-pdf-viewer #viewerContainer {
+  background: var(--desk);
+}
+
+ngx-extended-pdf-viewer #viewerContainer .pdfViewer {
+  background: transparent !important; /* the library sets its own grey inline */
+}

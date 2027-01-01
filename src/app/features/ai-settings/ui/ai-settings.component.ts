@@ -1,18 +1,17 @@
 import { Component, computed, effect, inject, signal, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { SettingsPageComponent } from '../../../shared/ui/settings-page.component';
+import { AI_PRESETS, hostOf, presetFor } from '../data-access/ai-presets';
 import {
   LucideAngularModule,
-  ArrowLeft,
+  ChevronRight,
   CircleCheck,
   CircleX,
-  Wrench,
 } from 'lucide-angular';
 import { AiSettingsStore } from '../data-access/ai-settings.store';
 import {
-  AI_PROVIDERS,
   AiProviderType,
   AiSettingsDto,
   UpdateAiSettingsRequest,
@@ -31,19 +30,17 @@ const TEMPLATE_PLACEHOLDERS = ['{guardrails}', '{workspace_context}', '{retrieve
 @Component({
   selector: 'app-ai-settings',
   standalone: true,
-  imports: [RouterLink, HlmButtonImports, HlmInputImports, HlmLabelImports, LucideAngularModule],
+  imports: [SettingsPageComponent, HlmButtonImports, HlmInputImports, HlmLabelImports, LucideAngularModule],
   templateUrl: './ai-settings.component.html',
 })
 export class AiSettingsComponent implements OnInit {
   protected readonly store = inject(AiSettingsStore);
 
-  protected readonly providers = AI_PROVIDERS;
-  protected readonly placeholders = TEMPLATE_PLACEHOLDERS;
+  protected readonly presets = AI_PRESETS;
 
-  protected readonly ArrowLeft = ArrowLeft;
+  protected readonly ChevronRight = ChevronRight;
   protected readonly CircleCheck = CircleCheck;
   protected readonly CircleX = CircleX;
-  protected readonly Wrench = Wrench;
 
   // ---- chat form state ----
   protected readonly chatProvider = signal<AiProviderType>('Ollama');
@@ -59,19 +56,59 @@ export class AiSettingsComponent implements OnInit {
   protected readonly embeddingApiKeyInput = signal('');
   protected readonly embeddingApiKeyClear = signal(false);
 
+  // ---- page reader form state ----
+  /** A preset id, 'custom', or 'off'. */
+  protected readonly readerPreset = signal('off');
+  protected readonly readerProvider = signal<AiProviderType>('OpenAiCompatible');
+  protected readonly readerBaseUrl = signal('');
+  protected readonly readerModel = signal('');
+  protected readonly readerApiKeyInput = signal('');
+  protected readonly readerKeyUrl = computed(() => AI_PRESETS.find((p) => p.id === this.readerPreset())?.keyUrl ?? null);
+  protected readonly readerHasKey = computed(() => {
+    const saved = this.store.settings();
+    return !!saved?.visionApiKeySet && hostOf(saved.visionBaseUrl ?? '') === hostOf(this.readerBaseUrl());
+  });
+  /** The server uses the chat key when both run on the same service. */
+  protected readonly readerSharesChatKey = computed(
+    () =>
+      hostOf(this.readerBaseUrl()) !== null &&
+      hostOf(this.readerBaseUrl()) === hostOf(this.chatBaseUrl()) &&
+      !this.chatApiKeyClear() &&
+      (this.chatApiKeyInput().trim() !== '' || this.hasStoredKey()),
+  );
+  private readonly readerReady = computed(
+    () =>
+      this.readerPreset() === 'off' ||
+      (this.readerModel().trim() !== '' &&
+        this.readerBaseUrl().trim() !== '' &&
+        (!this.readerKeyUrl() || this.readerApiKeyInput().trim() !== '' || this.readerHasKey() || this.readerSharesChatKey())),
+  );
+
   // ---- prompt form state ----
   protected readonly guardrails = signal('');
   protected readonly guardrailsTouched = signal(false);
   protected readonly promptTemplate = signal('');
   protected readonly promptTemplateTouched = signal(false);
 
+  protected readonly preset = signal('ollama');
+  protected readonly keyUrl = computed(() => AI_PRESETS.find((p) => p.id === this.preset())?.keyUrl ?? null);
+  /** False for a model on this machine or network, so the privacy note only shows when it applies. */
+  protected readonly online = computed(() => this.chatBaseUrl().trim().toLowerCase().startsWith('https://'));
+  /** The server keeps a key only for the host it was entered for. */
+  protected readonly hasStoredKey = computed(() => {
+    const saved = this.store.settings();
+    return !!saved?.chatApiKeySet && hostOf(saved.chatBaseUrl) === hostOf(this.chatBaseUrl());
+  });
+
   /** Required endpoints must be filled before a save can be attempted (§4.4 validation rules). */
   protected readonly canSave = computed(
     () =>
       this.chatBaseUrl().trim() !== '' &&
       this.chatModel().trim() !== '' &&
+      (!this.keyUrl() || this.chatApiKeyInput().trim() !== '' || (this.hasStoredKey() && !this.chatApiKeyClear())) &&
       this.embeddingBaseUrl().trim() !== '' &&
-      this.embeddingModel().trim() !== '',
+      this.embeddingModel().trim() !== '' &&
+      this.readerReady(),
   );
 
   /** Soft warning: a custom template should keep all three placeholders (§4.6). */
@@ -93,6 +130,58 @@ export class AiSettingsComponent implements OnInit {
     this.store.load();
   }
 
+  protected choosePreset(id: string) {
+    const saved = this.store.settings();
+    const savedPreset = saved ? presetFor(saved.chatProvider, saved.chatBaseUrl) : null;
+    const preset = AI_PRESETS.find((p) => p.id === id);
+
+    this.store.clearReport();
+    this.preset.set(id);
+    this.chatApiKeyInput.set('');
+    this.chatApiKeyClear.set(false);
+    this.chatProvider.set(preset?.provider ?? 'OpenAiCompatible');
+
+    if (saved && savedPreset === id) {
+      this.chatBaseUrl.set(saved.chatBaseUrl);
+      this.chatModel.set(saved.chatModel);
+      return;
+    }
+    // the search model usually runs on the same Ollama, at an address already known to work
+    const ollama = id === 'ollama' && saved?.embeddingProvider === 'Ollama' ? saved.embeddingBaseUrl : null;
+    this.chatBaseUrl.set(ollama ?? preset?.baseUrl ?? '');
+    this.chatModel.set(preset?.model ?? '');
+  }
+
+  protected chooseReader(id: string) {
+    const saved = this.store.settings();
+    const preset = AI_PRESETS.find((p) => p.id === id);
+    const unchanged = !!saved?.visionModel && this.savedReader(saved) === id;
+
+    this.store.clearReport();
+    this.readerPreset.set(id);
+    this.readerApiKeyInput.set('');
+    this.readerProvider.set(preset?.provider ?? 'OpenAiCompatible');
+    this.readerBaseUrl.set(unchanged ? (saved.visionBaseUrl ?? '') : (preset?.baseUrl ?? ''));
+    this.readerModel.set(unchanged ? (saved.visionModel ?? '') : (preset?.model ?? ''));
+  }
+
+  private savedReader(settings: AiSettingsDto): string {
+    return settings.visionModel && settings.visionBaseUrl
+      ? presetFor(settings.visionProvider ?? 'OpenAiCompatible', settings.visionBaseUrl)
+      : 'off';
+  }
+
+  /** `visionModel: ''` is how the API is told that the reader is off. */
+  private readerFields() {
+    if (this.readerPreset() === 'off') return { visionModel: '' };
+    return {
+      visionProvider: this.readerProvider(),
+      visionBaseUrl: this.readerBaseUrl().trim(),
+      visionModel: this.readerModel().trim(),
+      visionApiKey: this.effectiveKey(this.readerApiKeyInput(), false),
+    };
+  }
+
   protected save() {
     if (!this.canSave()) return;
     this.store.save({
@@ -107,6 +196,7 @@ export class AiSettingsComponent implements OnInit {
       embeddingDimensions: null, // always 768 — fixed by the vector(768) column
       guardrails: this.guardrailsTouched() ? this.guardrails() : null,
       systemPromptTemplate: this.promptTemplateTouched() ? this.promptTemplate() : null,
+      ...this.readerFields(),
     } satisfies UpdateAiSettingsRequest);
   }
 
@@ -121,6 +211,7 @@ export class AiSettingsComponent implements OnInit {
       embeddingBaseUrl: this.embeddingBaseUrl().trim() || null,
       embeddingModel: this.embeddingModel().trim() || null,
       embeddingApiKey: this.effectiveKey(this.embeddingApiKeyInput(), this.embeddingApiKeyClear()),
+      ...this.readerFields(),
     });
   }
 
@@ -146,6 +237,7 @@ export class AiSettingsComponent implements OnInit {
   }
 
   private seedFrom(settings: AiSettingsDto) {
+    this.preset.set(presetFor(settings.chatProvider, settings.chatBaseUrl));
     this.chatProvider.set(settings.chatProvider);
     this.chatBaseUrl.set(settings.chatBaseUrl);
     this.chatModel.set(settings.chatModel);
@@ -157,6 +249,13 @@ export class AiSettingsComponent implements OnInit {
     this.embeddingModel.set(settings.embeddingModel);
     this.embeddingApiKeyInput.set('');
     this.embeddingApiKeyClear.set(false);
+
+    const reader = this.savedReader(settings);
+    this.readerPreset.set(reader);
+    this.readerProvider.set(settings.visionProvider ?? 'OpenAiCompatible');
+    this.readerBaseUrl.set(settings.visionBaseUrl ?? '');
+    this.readerModel.set(settings.visionModel ?? '');
+    this.readerApiKeyInput.set('');
 
     this.guardrails.set(settings.guardrails);
     this.guardrailsTouched.set(false);

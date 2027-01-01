@@ -24,6 +24,12 @@ export interface AiSettingsDto {
   /** Must be 768 (vector(768) column) — fixed by the backend schema. */
   embeddingDimensions: number;
   updatedAt: string;
+  /** Online reader for badly scanned pages; `visionModel` is null while it is off. */
+  visionProvider: AiProviderType | null;
+  visionBaseUrl: string | null;
+  visionModel: string | null;
+  visionApiKeySet: boolean;
+  visionApiKeyPreview: string | null;
 }
 
 /**
@@ -49,6 +55,11 @@ export interface UpdateAiSettingsRequest {
   embeddingDimensions?: number | null;
   guardrails?: string | null;
   systemPromptTemplate?: string | null;
+  visionProvider?: AiProviderType | null;
+  visionBaseUrl?: string | null;
+  visionApiKey?: string | null;
+  /** `null` keeps the page reader as it is, `""` switches it off. */
+  visionModel?: string | null;
 }
 
 /**
@@ -65,6 +76,10 @@ export interface TestAiRequest {
   embeddingBaseUrl?: string | null;
   embeddingApiKey?: string | null;
   embeddingModel?: string | null;
+  visionProvider?: AiProviderType | null;
+  visionBaseUrl?: string | null;
+  visionApiKey?: string | null;
+  visionModel?: string | null;
 }
 
 export interface ChatConnectionResult {
@@ -85,4 +100,6 @@ export interface EmbeddingConnectionResult {
 export interface AiTestReport {
   chat: ChatConnectionResult;
   embeddings: EmbeddingConnectionResult;
+  /** Null while the page reader is off. */
+  vision: { success: boolean; message: string } | null;
 }

@@ -2,16 +2,16 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
 import * as mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
+import { ThemeService } from '../../../core/theme/theme.service';
 import { DocumentService } from '../data-access/document.service';
 import { Document } from '../data-access/document.model';
-import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 
 type ViewerKind = 'pdf' | 'image' | 'text' | 'docx' | 'xlsx' | 'unsupported';
 
 @Component({
   selector: 'app-document-viewer',
   standalone: true,
-  imports: [NgxExtendedPdfViewerModule, SketchBorderDirective],
+  imports: [NgxExtendedPdfViewerModule],
   template: `
     @if (error()) {
       <p class="p-4 text-sm text-destructive">{{ error() }}</p>
@@ -21,7 +21,7 @@ type ViewerKind = 'pdf' | 'image' | 'text' | 'docx' | 'xlsx' | 'unsupported';
       @switch (kind()) {
         @case ('pdf') {
           @if (fileUrl(); as url) {
-            <ngx-extended-pdf-viewer [src]="url" height="75vh" />
+            <ngx-extended-pdf-viewer [src]="url" height="100%" [theme]="theme.isDark() ? 'dark' : 'light'" />
           }
         }
         @case ('image') {
@@ -30,10 +30,7 @@ type ViewerKind = 'pdf' | 'image' | 'text' | 'docx' | 'xlsx' | 'unsupported';
         @case ('text') {
           <!-- reading surfaces adopt the book page, like the note editor -->
           <div
-            class="mx-auto my-4 w-full max-w-[var(--editor-measure)] rule-ink"
-            appSketchBorder="rect"
-            [sketchStrokeWidth]="1.4"
-            [sketchRoughness]="1.1"
+            class="mx-auto w-full max-w-[var(--editor-measure)]"
           >
             <div class="book-page border-0">
               <pre class="whitespace-pre-wrap font-mono text-sm leading-relaxed">{{
@@ -44,10 +41,7 @@ type ViewerKind = 'pdf' | 'image' | 'text' | 'docx' | 'xlsx' | 'unsupported';
         }
         @case ('docx') {
           <div
-            class="mx-auto my-4 w-full max-w-[var(--editor-measure)] rule-ink"
-            appSketchBorder="rect"
-            [sketchStrokeWidth]="1.4"
-            [sketchRoughness]="1.1"
+            class="mx-auto w-full max-w-[var(--editor-measure)]"
           >
             <div class="book-page border-0">
               <div class="book-page__content" [innerHTML]="htmlContent()"></div>
@@ -73,6 +67,7 @@ export class DocumentViewerComponent {
   readonly document = input.required<Document>();
 
   private readonly documentService = inject(DocumentService);
+  protected readonly theme = inject(ThemeService);
   /** Object URL of the downloaded file; the content endpoint itself needs the bearer token. */
   protected readonly fileUrl = signal<string | null>(null);
   protected readonly loading = signal(true);

@@ -1,11 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { ArrowLeft, LucideAngularModule } from 'lucide-angular';
+import { SettingsPageComponent } from '../../shared/ui/settings-page.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { DialogHelperService } from '../../shared/services/dialog-helper.service';
 import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
@@ -14,27 +13,16 @@ import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
   selector: 'app-account',
   imports: [
     ReactiveFormsModule,
-    RouterLink,
-    LucideAngularModule,
+    SettingsPageComponent,
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
   ],
   template: `
-    <div class="min-h-dvh bg-background">
-      <header
-        class="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur"
-      >
-        <a routerLink="/" hlmBtn variant="ghost" size="icon" aria-label="Back to workspaces">
-          <lucide-icon [img]="ArrowLeft" class="h-4 w-4" />
-        </a>
-        <h1 class="font-display text-lg font-semibold text-foreground">Account</h1>
-      </header>
-
-      <main class="mx-auto w-full max-w-xl space-y-6 p-4 pb-16 sm:p-6">
-        <section class="space-y-3 rounded-lg border border-border bg-card p-4">
+    <app-settings-page heading="Account">
+        <section class="paper-card">
           <div>
-            <h2 class="text-lg font-medium text-card-foreground">{{ auth.displayName() }}</h2>
+            <h2>{{ auth.displayName() }}</h2>
             <p class="break-all text-sm text-muted-foreground">{{ auth.user()?.email }}</p>
           </div>
           @if (auth.user()?.emailConfirmed) {
@@ -49,10 +37,10 @@ import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
           }
         </section>
 
-        <section class="space-y-4 rounded-lg border border-border bg-card p-4">
+        <section class="paper-card">
           <div>
-            <h2 class="text-lg font-medium text-card-foreground">Change password</h2>
-            <p class="text-xs text-muted-foreground">Your other devices will be signed out.</p>
+            <h2>Change password</h2>
+            <p class="text-sm text-muted-foreground">Your other devices will be signed out.</p>
           </div>
           <form [formGroup]="form" (ngSubmit)="changePassword()" class="space-y-4">
             <input
@@ -82,7 +70,7 @@ import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
                 autocomplete="new-password"
               />
               <p
-                class="text-xs"
+                class="text-sm"
                 [class]="
                   form.controls.next.touched && form.controls.next.invalid
                     ? 'text-destructive'
@@ -100,11 +88,11 @@ import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
         </section>
 
         <section
-          class="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-4"
+          class="paper-card"
         >
-          <div class="min-w-0 flex-1">
-            <h2 class="text-lg font-medium text-card-foreground">Sign out everywhere</h2>
-            <p class="text-xs text-muted-foreground">
+          <div>
+            <h2>Sign out everywhere</h2>
+            <p class="text-sm text-muted-foreground">
               Ends every session, including this one. Devices already open can take up to 15
               minutes.
             </p>
@@ -113,15 +101,13 @@ import { PASSWORD_HINT, newPasswordValidators } from './password-rules';
             Sign out everywhere
           </button>
         </section>
-      </main>
-    </div>
+    </app-settings-page>
   `,
 })
 export class AccountComponent {
   protected readonly auth = inject(AuthService);
   private readonly dialogs = inject(DialogHelperService);
 
-  protected readonly ArrowLeft = ArrowLeft;
   protected readonly hint = PASSWORD_HINT;
   protected readonly form = inject(NonNullableFormBuilder).group({
     current: ['', Validators.required],
@@ -159,6 +145,7 @@ export class AccountComponent {
     const confirmed = await this.dialogs.confirm({
       title: 'Sign out everywhere',
       message: 'You will need to sign in again on every device, including this one.',
+      confirmLabel: 'Sign out',
     });
     if (confirmed) await this.attempt(() => this.auth.logoutEverywhere());
   }

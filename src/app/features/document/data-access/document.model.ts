@@ -33,10 +33,10 @@ export const INDEX_STATUS_LABELS: Record<IndexStatus, string> = {
   Extracting: 'Extracting…',
   Indexed: 'Indexed',
   Unchanged: 'Up to date',
-  Skipped: 'Nothing to index',
+  Skipped: 'No readable text',
   Failed: 'Indexing failed',
 };
 
-/** Poll every 2.5 s for up to ~2 minutes, then stop spinning (§5.4). */
+/** Poll every 2.5 s for up to an hour (a scanned book takes a while), then stop spinning (§5.4). */
 export const INDEX_POLL_INTERVAL_MS = 2500;
-export const INDEX_POLL_MAX_TRIES = 48;
+export const INDEX_POLL_MAX_TRIES = 1440;

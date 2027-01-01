@@ -21,8 +21,8 @@ export interface TextInputDialogContext {
       <h3 hlmDialogTitle class="font-display">{{ context.title }}</h3>
     </hlm-dialog-header>
     <div class="py-2">
-      <label class="text-sm text-muted-foreground">{{ context.label }}</label>
-      <input hlmInput class="w-full mt-1" [(ngModel)]="value" (keyup.enter)="confirm()" autofocus />
+      <label for="text-input-value" class="text-sm text-muted-foreground">{{ context.label }}</label>
+      <input hlmInput id="text-input-value" class="w-full mt-1" [(ngModel)]="value" (keyup.enter)="confirm()" autofocus />
     </div>
     <hlm-dialog-footer>
       <button hlmBtn variant="ghost" (click)="dialogRef.close(null)">Cancel</button>

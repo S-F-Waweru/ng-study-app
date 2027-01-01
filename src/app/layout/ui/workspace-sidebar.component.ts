@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
-import { LucideAngularModule, Bot, CircleUser, Layers, LogOut, Pencil, Plus } from 'lucide-angular';
+import { LucideAngularModule, Bot, CircleUser, Layers, LogOut, Palette, Pencil, Plus } from 'lucide-angular';
 import { firstValueFrom } from 'rxjs';
 import { WorkspaceStore } from '../../features/workspace/data-access/workspace.store';
 import { UpdateWorkspaceRequest, Workspace } from '../../features/workspace/data-access/workspace.model';
@@ -14,8 +14,6 @@ import { FolderTreeComponent } from '../../features/folder/ui/folder-tree.compon
 import { AuthService } from '../../core/auth/auth.service';
 import { ActiveScopeStore } from '../../core/store/active-scope.store';
 import { DialogHelperService } from '../../shared/services/dialog-helper.service';
-import { ThemeSettingsComponent } from '../../shared/ui/theme-settings.component';
-import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 
 @Component({
   selector: 'app-workspace-sidebar',
@@ -25,27 +23,11 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
     LucideAngularModule,
     FolderTreeComponent,
     RouterLink,
-    ThemeSettingsComponent,
-    SketchBorderDirective,
   ],
   template: `
     <div class="flex h-full flex-col">
-      <!-- notebook cover: a tilted handwritten wordmark over a pencil rule -->
-      <div
-        class="shrink-0 border-b border-sidebar-border px-3 py-3 rule-sidebar"
-        appSketchBorder="underline"
-        [sketchStrokeWidth]="1.6"
-        [sketchRoughness]="0.8"
-      >
-        <span
-          class="font-display inline-block -rotate-1 rounded-[2px] bg-accent/80 px-1.5 text-2xl font-bold leading-none tracking-wide text-sidebar-foreground"
-        >
-          StudyApp
-        </span>
-      </div>
-
-      <div class="flex-1 overflow-y-auto p-2 space-y-1">
-        <div class="flex items-center justify-between px-1 py-1">
+      <div class="flex-1 space-y-1 overflow-y-auto p-3">
+        <div class="flex min-h-10 items-center justify-between pb-1 pl-3">
           <span class="section-label">Workspaces</span>
           <button hlmBtn variant="ghost" size="icon" aria-label="New workspace" title="New workspace" (click)="createWorkspace()">
             <lucide-icon [img]="Plus" class="w-4 h-4" />
@@ -57,12 +39,11 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
             <div class="flex items-center gap-1">
               <button
                 (click)="select(workspace.id, workspace.name)"
-                class="flex-1 min-w-0 flex items-center gap-2 rounded-sm border-l-2 border-transparent px-2 py-1.5 text-sm text-left"
-                [class.border-primary]="expandedId() === workspace.id"
-                [class.bg-accent]="expandedId() === workspace.id"
+                class="list-row"
+                [class.is-active]="expandedId() === workspace.id"
               >
-                <lucide-icon [img]="Layers" class="w-4 h-4 text-primary shrink-0" />
-                <span class="truncate text-sm text-foreground">{{ workspace.name }}</span>
+                <lucide-icon [img]="Layers" class="h-4 w-4 shrink-0" />
+                <span class="truncate">{{ workspace.name }}</span>
               </button>
               <button
                 hlmBtn
@@ -77,7 +58,7 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
             </div>
 
             @if (expandedId() === workspace.id) {
-              <div class="ml-2 mt-1">
+              <div class="mt-1 pl-3">
                 <app-folder-tree [workspaceId]="workspace.id" />
               </div>
             }
@@ -96,17 +77,17 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
       </div>
 
       <div
-        class="shrink-0 border-t border-sidebar-border p-2 space-y-2 rule-sidebar"
-        appSketchBorder="top"
-        [sketchStrokeWidth]="1.6"
-        [sketchRoughness]="0.8"
+        class="shrink-0 space-y-1 border-t border-border p-3 md:hidden"
       >
-        <app-theme-settings />
+        <a routerLink="/settings/appearance" class="list-row">
+          <lucide-icon [img]="Palette" class="h-4 w-4" />
+          Appearance
+        </a>
 
         @if (auth.isAdmin()) {
           <a
             routerLink="/settings/ai"
-            class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent"
+            class="list-row md:text-sm"
           >
             <lucide-icon [img]="Bot" class="w-4 h-4" />
             AI settings
@@ -116,7 +97,7 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
         <div class="flex items-center gap-1">
           <a
             routerLink="/account"
-            class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent"
+            class="list-row md:text-sm"
             [title]="'Account: ' + auth.user()?.email"
           >
             <lucide-icon [img]="CircleUser" class="h-4 w-4 shrink-0" />
@@ -138,6 +119,7 @@ export class WorkspaceSidebarComponent implements OnInit {
   private readonly dialogs = inject(DialogHelperService);
 
   protected readonly expandedId = signal<string | null>(null);
+  protected readonly Palette = Palette;
   protected readonly Plus = Plus;
   protected readonly Layers = Layers;
   protected readonly Pencil = Pencil;

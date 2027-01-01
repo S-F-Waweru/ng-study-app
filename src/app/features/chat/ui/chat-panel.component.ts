@@ -9,7 +9,6 @@ import {
   afterRenderEffect,
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 import {
   ArrowDown,
   ArrowUp,
@@ -45,33 +44,30 @@ interface RenderedMessage {
 @Component({
   selector: 'app-chat-panel',
   standalone: true,
-  imports: [HlmButtonImports, LucideAngularModule, SketchBorderDirective],
+  imports: [HlmButtonImports, LucideAngularModule],
   template: `
-    <div class="relative flex h-full min-h-0 flex-col bg-background/70">
+    <div class="surface relative flex h-full min-h-0 flex-col overflow-hidden max-md:mx-3 max-md:h-[calc(100%-0.75rem)]">
       <!-- header: conversation title, history picker, new chat -->
       <header
-        class="flex items-center gap-1 border-b border-border px-2 py-1.5 rule-notebook"
-        appSketchBorder="underline"
-        [sketchStrokeWidth]="1.6"
-        [sketchRoughness]="0.8"
+        class="flex min-h-14 shrink-0 items-center gap-1 px-2 md:px-4"
       >
-        <p class="min-w-0 flex-1 truncate px-1.5 text-sm font-medium text-foreground" [title]="activeTitle()">
+        <p class="min-w-0 flex-1 truncate px-2 text-xl font-medium" [title]="activeTitle()">
           {{ activeTitle() }}
         </p>
         @if (store.scopeSummary(); as summary) {
           @if (summary.resolvedChunks === 0) {
             <span
-              class="hidden shrink-0 rounded-full border border-warning/40 bg-warning-surface px-2 py-0.5 text-[0.68rem] font-medium text-warning sm:inline-flex"
+              class="hidden shrink-0 rounded-full bg-warning-surface px-2 py-0.5 text-sm font-medium text-warning sm:inline-flex"
               [title]="summary.declaredTargets + ' target(s), ' + summary.resolvedChunks + ' indexed chunk(s) in scope'"
             >
               Nothing to read
             </span>
           } @else {
             <span
-              class="hidden shrink-0 rounded-full border border-secondary-foreground/25 px-2 py-0.5 text-[0.68rem] font-medium text-muted-foreground sm:inline-flex"
+              class="hidden shrink-0 rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground sm:inline-flex"
               [title]="summary.declaredTargets + ' target(s), ' + summary.resolvedChunks + ' indexed chunk(s) in scope'"
             >
-              {{ summary.resolvedChunks }} {{ summary.resolvedChunks === 1 ? 'piece' : 'pieces' }}
+              Reading {{ summary.resolvedChunks }} {{ summary.resolvedChunks === 1 ? 'section' : 'sections' }}
             </span>
           }
         }
@@ -79,7 +75,7 @@ interface RenderedMessage {
           <button
             hlmBtn
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             type="button"
             (click)="historyOpen.set(!historyOpen())"
             aria-label="Conversation history"
@@ -90,10 +86,9 @@ interface RenderedMessage {
           @if (historyOpen()) {
             <div class="fixed inset-0 z-20" (click)="historyOpen.set(false)" aria-hidden="true"></div>
             <div
-              class="absolute right-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground"
-              appSketchBorder
+              class="lift-3 absolute right-0 top-full z-30 mt-1 w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl bg-popover text-popover-foreground"
             >
-              <p class="border-b border-border px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <p class="px-4 pb-1 pt-4 text-lg font-medium">
                 Conversations
               </p>
               <ul class="max-h-72 overflow-y-auto p-1">
@@ -101,17 +96,12 @@ interface RenderedMessage {
                   <li>
                     <button
                       type="button"
-                      class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted"
-                      [class.bg-muted]="session.id === store.session()?.id"
+                      class="list-row"
+                      [class.is-active]="session.id === store.session()?.id"
                       (click)="chooseSession(session)"
                     >
                       <lucide-icon [img]="MessageSquare" class="h-3.5 w-3.5 shrink-0" />
                       <span class="min-w-0 flex-1 truncate">{{ sessionLabel(session) }}</span>
-                      @if (session.id === store.session()?.id) {
-                        <span class="shrink-0 text-[10px] font-medium uppercase tracking-wide text-primary">
-                          Active
-                        </span>
-                      }
                     </button>
                   </li>
                 } @empty {
@@ -124,7 +114,7 @@ interface RenderedMessage {
         <button
           hlmBtn
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           type="button"
           (click)="startNew()"
           [disabled]="store.sending()"
@@ -138,7 +128,7 @@ interface RenderedMessage {
       <!-- messages -->
       <div class="relative min-h-0 flex-1">
         <div #scrollArea class="h-full overflow-y-auto" (scroll)="onScroll($event)">
-          <div class="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-6 paper-ruled px-4 py-6">
+          <div class="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
             @if (store.loadingHistory()) {
               <div class="flex flex-1 items-center justify-center">
                 <p class="animate-pulse text-sm text-muted-foreground">Loading conversation…</p>
@@ -151,13 +141,13 @@ interface RenderedMessage {
               <!-- empty state, Gemini/Claude style -->
               <div class="flex flex-1 flex-col items-center justify-center gap-3 py-10 text-center">
                 <div
-                  class="flex h-11 w-11 items-center justify-center rounded-full border border-accent-foreground/30 bg-marker-yellow/55 text-accent-foreground"
+                  class="lift-1 flex h-14 w-14 items-center justify-center rounded-xl bg-accent text-accent-foreground"
                 >
-                  <lucide-icon [img]="Sparkles" class="h-5 w-5" />
+                  <lucide-icon [img]="Sparkles" class="h-6 w-6" />
                 </div>
                 <div>
-                  <p class="text-base font-medium text-foreground">How can I help you study?</p>
-                  <p class="mt-1 text-sm text-muted-foreground">
+                  <p class="font-display text-3xl">How can I help you study?</p>
+                  <p class="mt-1 text-base text-muted-foreground">
                     Ask about the notes, documents and scribbles in this workspace.
                   </p>
                 </div>
@@ -165,8 +155,7 @@ interface RenderedMessage {
                   @for (suggestion of suggestions; track suggestion) {
                     <button
                       type="button"
-                      class="rounded-full border border-accent-foreground/30 bg-marker-yellow/35 px-3 py-1.5 text-[0.8rem] font-medium text-accent-foreground transition-colors hover:bg-marker-yellow/60 hover:text-accent-foreground"
-                      appSketchBorder
+                      class="min-h-11 rounded-full bg-muted px-4 py-1.5 text-base transition-colors hover:bg-accent md:min-h-10"
                       (click)="useSuggestion(suggestion)"
                     >
                       {{ suggestion }}
@@ -180,8 +169,7 @@ interface RenderedMessage {
               @if (item.message.role === 'user') {
                 <div class="flex justify-end">
                   <div
-                    class="max-w-[85%] whitespace-pre-wrap rounded-3xl border border-secondary-foreground/30 bg-secondary px-4 py-2.5 text-[0.95rem] leading-relaxed text-secondary-foreground"
-                    appSketchBorder="rect"
+                    class="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-4 py-3 text-base leading-relaxed text-primary-foreground"
                   >
                     {{ item.message.content }}
                   </div>
@@ -189,15 +177,15 @@ interface RenderedMessage {
               } @else {
                 <div class="flex gap-3">
                   <div
-                    class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-marker-blue/60 text-primary"
+                    class="mt-0.5 flex max-sm:hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
                   >
                     <lucide-icon [img]="Sparkles" class="h-4 w-4" />
                   </div>
-                  <div class="min-w-0 flex-1">
+                  <div class="min-w-0 flex-1 rounded-2xl rounded-tl-md bg-muted px-4 py-3">
                     @if (item.thinking; as thinking) {
                       <!-- reasoning models inline their chain-of-thought in content (no API
                            field for it) — keep it visually separate from the answer -->
-                      <details class="group/think mb-2 overflow-hidden rounded-lg border border-secondary-foreground/25 bg-secondary/30">
+                      <details class="group/think mb-2 overflow-hidden rounded-lg bg-card">
                         <summary
                           class="flex cursor-pointer list-none select-none items-center gap-1.5 px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden"
                         >
@@ -241,8 +229,7 @@ interface RenderedMessage {
                       </div>
                     } @else if (item.message.retrievedChunkIds.length > 0) {
                       <div
-                        class="mt-2 inline-flex items-center gap-1 rounded-full border border-secondary-foreground/25 bg-marker-mint/50 px-2 py-0.5 text-[0.72rem] text-secondary-foreground"
-                        appSketchBorder="circle"
+                        class="mt-2 inline-flex items-center gap-1 rounded-full bg-card px-3 py-1 text-sm"
                       >
                         <lucide-icon [img]="FileText" class="h-3 w-3" />
                         {{ item.message.retrievedChunkIds.length }} source(s) used
@@ -270,11 +257,11 @@ interface RenderedMessage {
             @if (store.sending()) {
               <div class="flex gap-3">
                 <div
-                  class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-marker-blue/60 text-primary"
+                  class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
                 >
                   <lucide-icon [img]="Sparkles" class="h-4 w-4 animate-pulse" />
                 </div>
-                <div class="flex items-center gap-1 pt-2" aria-label="Assistant is thinking">
+                <div class="flex items-center gap-1 rounded-2xl rounded-tl-md bg-muted px-4" aria-label="Assistant is thinking">
                   <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]"></span>
                   <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]"></span>
                   <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground"></span>
@@ -287,8 +274,7 @@ interface RenderedMessage {
         @if (!atBottom() && !store.loadingHistory()) {
           <button
             type="button"
-            class="absolute bottom-3 left-1/2 z-10 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-primary/30 bg-accent text-accent-foreground transition-colors hover:bg-accent/70"
-            appSketchBorder="circle"
+            class="lift-2 absolute bottom-3 left-1/2 z-10 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground"
             (click)="scrollToBottom()"
             aria-label="Scroll to latest"
           >
@@ -298,24 +284,24 @@ interface RenderedMessage {
       </div>
 
       <!-- composer -->
-      <div class="border-t border-border bg-background/80 px-4 pb-3 pt-3 backdrop-blur-sm">
+      <div class="p-3 md:px-4">
         <div class="mx-auto w-full max-w-3xl">
           @if (scopeEmpty()) {
             <div
-              class="mb-2 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-surface px-3 py-2 text-xs text-warning"
+              class="mb-2 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-surface px-3 py-2 text-sm text-warning"
             >
               <lucide-icon [img]="TriangleAlert" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span class="min-w-0 flex-1">
                 There's nothing to read here yet. Add a note or document, give it a moment to be indexed, then check again.
               </span>
-              <button type="button" class="shrink-0 underline underline-offset-2" (click)="recheckScope()">
+              <button type="button" class="-my-2 min-h-11 shrink-0 px-1 underline underline-offset-2 md:min-h-9" (click)="recheckScope()">
                 Check again
               </button>
             </div>
           }
           @if (store.error(); as error) {
             <div
-              class="mb-2 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+              class="mb-2 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
             >
               <span class="min-w-0 flex-1">{{ error }}</span>
               <button
@@ -330,8 +316,7 @@ interface RenderedMessage {
           }
           <form (submit)="onSubmit($event)">
             <div
-              class="flex items-end gap-1.5 rounded-2xl border border-input bg-card p-1.5 transition-colors focus-within:border-primary/60"
-              appSketchBorder
+              class="flex items-end gap-1.5 rounded-2xl bg-muted p-1.5 focus-within:outline-2 focus-within:outline-ring"
             >
               <textarea
                 #composerInput
@@ -343,13 +328,13 @@ interface RenderedMessage {
                 aria-label="Message"
                 title="Enter to send, Shift+Enter for a new line"
                 [disabled]="store.sending() || store.loadingHistory() || !store.session()"
-                class="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2.5 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
+                class="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
               ></textarea>
               <button
                 hlmBtn
                 type="submit"
                 size="icon"
-                class="shrink-0 rounded-full"
+                class="size-11 shrink-0 rounded-xl"
                 [disabled]="!canSend()"
                 aria-label="Send message"
               >
@@ -357,7 +342,7 @@ interface RenderedMessage {
               </button>
             </div>
           </form>
-          <p class="mt-2 text-center text-xs text-muted-foreground">
+          <p class="mt-1.5 text-center text-sm text-muted-foreground max-md:[@media(max-height:36rem)]:hidden">
             The assistant can make mistakes — double-check important information.
           </p>
         </div>
@@ -420,8 +405,7 @@ export class ChatPanelComponent {
       const text = firstUser.content.replace(/\s+/g, ' ').trim();
       return text.length > 64 ? `${text.slice(0, 64)}…` : text;
     }
-    const session = this.store.session();
-    return session ? this.sessionLabel(session) : 'New chat';
+    return 'New chat';
   });
 
   /** Messages prepared once per change: thinking split out, markdown rendered. */
@@ -463,10 +447,9 @@ export class ChatPanelComponent {
       // when the user is already near the bottom, so reading history isn't interrupted.
       const sessionChanged = sessionId !== this.lastSessionId;
       this.lastSessionId = sessionId;
-      if (sessionChanged || this.atBottom()) {
+      if (messages.length > 0 && (sessionChanged || this.atBottom())) {
         el.scrollTop = el.scrollHeight;
       }
-      void messages;
       void sending;
     });
   }

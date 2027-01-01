@@ -4,7 +4,6 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { UpdateWorkspaceRequest, Workspace } from '../data-access/workspace.model';
 
@@ -26,7 +25,6 @@ export interface WorkspaceSettingsContext {
     ...HlmButtonImports,
     ...HlmLabelImports,
     ...HlmInputImports,
-    SketchBorderDirective,
   ],
   template: `
     <hlm-dialog-header>
@@ -52,8 +50,7 @@ export interface WorkspaceSettingsContext {
           formControlName="description"
           rows="3"
           maxlength="2000"
-          appSketchBorder
-          class="w-full resize-y rounded-[3px] border border-input bg-background px-3 py-2 text-sm text-foreground outline-none"
+          class="text-area"
         ></textarea>
         <p class="text-xs text-muted-foreground">
           Pinned into the system prompt of every chat in this workspace. Leave empty to clear.
@@ -67,8 +64,7 @@ export interface WorkspaceSettingsContext {
           formControlName="customInstructions"
           rows="4"
           maxlength="4000"
-          appSketchBorder
-          class="w-full resize-y rounded-[3px] border border-input bg-background px-3 py-2 text-sm text-foreground outline-none"
+          class="text-area"
         ></textarea>
         <p class="text-xs text-muted-foreground">
           How the assistant should behave here, e.g. "Always explain with kubectl examples." Leave empty to clear.

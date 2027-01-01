@@ -4,23 +4,25 @@
   <meta charset="utf-8">
   <title>StudyApp</title>
   <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#dfe1f7">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15141f">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <script>
     (() => {
       try {
-        const key = 'ng-study-app.theme.v2';
+        const key = 'ng-study-app.theme.v3';
         const saved = JSON.parse(localStorage.getItem(key) || '{}');
         const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
         const dark = saved.mode === 'dark' || (saved.mode !== 'light' && systemDark);
         const root = document.documentElement;
 
         root.classList.toggle('dark', dark);
-        root.dataset.palette = saved.palette || 'indigo';
-        root.dataset.uiFont = saved.uiFont || 'handwritten';
+        root.dataset.palette = saved.palette || 'ink';
+        root.dataset.uiFont = saved.uiFont || 'modern';
         root.dataset.editorFont = saved.editorFont || 'sans';
         root.dataset.density = saved.density || 'comfortable';
-        root.dataset.radius = saved.radius || 'soft';
+        root.dataset.radius = saved.radius || 'round';
       } catch {
         // Defaults in tokens.css remain active.
       }

@@ -6,6 +6,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 export interface ConfirmDialogContext {
   title: string;
   message: string;
+  confirmLabel?: string;
 }
 
 @Component({
@@ -19,7 +20,7 @@ export interface ConfirmDialogContext {
     </hlm-dialog-header>
     <hlm-dialog-footer>
       <button hlmBtn variant="ghost" (click)="dialogRef.close(false)">Cancel</button>
-      <button hlmBtn variant="destructive" (click)="dialogRef.close(true)">Delete</button>
+      <button hlmBtn variant="destructive" (click)="dialogRef.close(true)">{{ context.confirmLabel ?? 'Delete' }}</button>
     </hlm-dialog-footer>
   `,
 })

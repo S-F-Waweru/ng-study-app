@@ -1,66 +1,35 @@
-import { Component, signal } from '@angular/core';
-import { SketchBorderDirective } from '@spartan-ng/helm/utils';
-import { NotePanelComponent } from '../../features/note/ui/note-panel.component';
-import { DocumentPanelComponent } from '../../features/document/ui/document-panel.component';
-import { ScribblePanelComponent } from '../../features/scribble/ui/scribble-panel.component';
-import { ChatPanelComponent } from '../../features/chat/ui/chat-panel.component';
+import { Component, model } from '@angular/core';
+import { FileText, LucideAngularModule, LucideIconData, MessageSquare, NotebookPen, PencilRuler } from 'lucide-angular';
 
-type Tab = 'notes' | 'documents' | 'scribbles' | 'chat';
+export type Tab = 'notes' | 'documents' | 'scribbles' | 'chat';
 
+/** Pill tabs: a thumb-reach bar with icons on phones, plain labels from `md` up. */
 @Component({
   selector: 'app-submodule-tabs',
-  standalone: true,
-  imports: [
-    NotePanelComponent,
-    DocumentPanelComponent,
-    ScribblePanelComponent,
-    ChatPanelComponent,
-    SketchBorderDirective,
-  ],
+  imports: [LucideAngularModule],
   template: `
-    <div class="flex flex-col h-full">
-      <!-- chapter tabs: book-style rules instead of pill buttons -->
-      <div
-        role="tablist"
-        class="flex gap-5 overflow-x-auto border-b border-border bg-sidebar px-4 rule-notebook"
-        appSketchBorder="underline"
-        [sketchStrokeWidth]="1.6"
-        [sketchRoughness]="0.8"
-      >
-        @for (t of tabs; track t.key) {
-          <button
-            type="button"
-            role="tab"
-            [attr.aria-selected]="tab() === t.key"
-            class="-mb-px px-1 py-2.5 text-[0.95rem] transition-colors font-display hover:text-primary"
-            [appSketchBorder]="tab() === t.key ? 'underline' : 'none'"
-            [sketchStrokeWidth]="2.2"
-            [class.font-semibold]="tab() === t.key"
-            [class.text-primary]="tab() === t.key"
-            [class.text-muted-foreground]="tab() !== t.key"
-            (click)="tab.set(t.key)"
-          >
-            {{ t.label }}
-          </button>
-        }
-      </div>
-      <div class="min-h-0 flex-1 overflow-hidden" role="tabpanel">
-        @switch (tab()) {
-          @case ('notes') { <app-note-panel /> }
-          @case ('documents') { <app-document-panel /> }
-          @case ('scribbles') { <app-scribble-panel /> }
-          @case ('chat') { <app-chat-panel /> }
-        }
-      </div>
+    <div role="tablist" aria-label="Workspace sections" class="tray max-md:lift-2">
+      @for (t of tabs; track t.key) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tab() === t.key"
+          class="flex min-h-12 flex-1 flex-col items-center justify-center rounded-lg text-xs text-muted-foreground transition-colors min-[360px]:text-sm hover:text-foreground aria-selected:bg-primary aria-selected:text-primary-foreground md:min-h-10 md:flex-none md:px-5 md:text-base md:font-medium"
+          (click)="tab.set(t.key)"
+        >
+          <lucide-icon [img]="t.icon" class="h-5 w-5 md:hidden" />
+          {{ t.label }}
+        </button>
+      }
     </div>
   `,
 })
 export class SubmoduleTabsComponent {
-  protected readonly tab = signal<Tab>('notes');
-  protected readonly tabs: { key: Tab; label: string }[] = [
-    { key: 'notes', label: 'Notes' },
-    { key: 'documents', label: 'Documents' },
-    { key: 'scribbles', label: 'Scribbles' },
-    { key: 'chat', label: 'Chat' },
+  readonly tab = model.required<Tab>();
+  protected readonly tabs: { key: Tab; label: string; icon: LucideIconData }[] = [
+    { key: 'notes', label: 'Notes', icon: NotebookPen },
+    { key: 'documents', label: 'Documents', icon: FileText },
+    { key: 'scribbles', label: 'Scribbles', icon: PencilRuler },
+    { key: 'chat', label: 'Chat', icon: MessageSquare },
   ];
 }

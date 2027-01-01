@@ -1,313 +1,310 @@
-<div class="min-h-dvh bg-background">
-  <header
-    class="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur"
+<app-settings-page heading="AI settings">
+  <button
+    pageActions
+    hlmBtn
+    type="button"
+    (click)="save()"
+    [disabled]="store.saving() || store.loading() || !canSave()"
   >
-    <a routerLink="/" hlmBtn variant="ghost" size="icon" aria-label="Back to workspaces">
-      <lucide-icon [img]="ArrowLeft" class="w-4 h-4" />
-    </a>
-    <div class="min-w-0">
-      <h1 class="text-sm font-medium text-foreground">AI settings</h1>
-      <p class="truncate text-xs text-muted-foreground">
-        Providers, models and prompt configuration used by the assistant.
-      </p>
-    </div>
-    <div class="ml-auto flex items-center gap-2">
-      <button hlmBtn variant="outline" (click)="test()" [disabled]="store.testing() || store.loading()">
-        {{ store.testing() ? 'Testing…' : 'Test connection' }}
-      </button>
-      <button
-        hlmBtn
-        (click)="save()"
-        [disabled]="store.saving() || store.loading() || !canSave()"
-      >
-        {{ store.saving() ? 'Saving…' : 'Save' }}
-      </button>
-    </div>
-  </header>
+    {{ store.saving() ? 'Saving…' : 'Save' }}
+  </button>
 
-  <main class="mx-auto w-full max-w-3xl space-y-6 p-6 pb-16">
-    @if (store.error(); as error) {
-      <div class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-        {{ error }}
+  @if (store.error(); as error) {
+    <p role="alert" class="paper-card text-destructive">{{ error }}</p>
+  }
+
+  @if (store.loading() && !store.settings()) {
+    <p class="text-muted-foreground">Loading AI settings…</p>
+  } @else if (store.settings(); as settings) {
+    <section class="paper-card">
+      <div>
+        <h2>Chat model</h2>
+        <p class="text-sm text-muted-foreground">Writes the answers in every chat.</p>
       </div>
-    }
 
-    @if (store.loading() && !store.settings()) {
-      <p class="text-sm text-muted-foreground">Loading AI settings…</p>
-    } @else if (store.settings(); as settings) {
-      <!-- Chat provider -->
-      <section class="space-y-4 rounded-lg border border-border bg-card p-4">
-        <div>
-          <h2 class="text-sm font-medium text-card-foreground">Chat provider</h2>
-          <p class="text-xs text-muted-foreground">Used to generate assistant replies.</p>
+      <div class="space-y-1.5">
+        <label hlmLabel for="chat-preset">Where it runs</label>
+        <div class="relative">
+          <select id="chat-preset" class="theme-select" (change)="choosePreset($any($event.target).value)">
+            @for (option of presets; track option.id) {
+              <option [value]="option.id" [selected]="option.id === preset()">{{ option.label }}</option>
+            }
+            <option value="custom" [selected]="preset() === 'custom'">Another OpenAI-compatible service</option>
+          </select>
         </div>
+        @if (online()) {
+          <p class="text-sm text-muted-foreground">
+            Questions, and the note and document passages they match, are sent to this service.
+          </p>
+        }
+      </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
-            Provider
-            <select
-              class="theme-select"
-              [value]="chatProvider()"
-              (change)="chatProvider.set($any($event.target).value)"
-            >
-              @for (provider of providers; track provider) {
-                <option [value]="provider">{{ provider }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
-            Model
-            <input
-              hlmInput
-              [value]="chatModel()"
-              (input)="chatModel.set($any($event.target).value)"
-              placeholder="e.g. llama-3.3-70b-versatile"
-            />
-          </label>
-        </div>
-
-        <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
-          Base URL
-          <input
-            hlmInput
-            [value]="chatBaseUrl()"
-            (input)="chatBaseUrl.set($any($event.target).value)"
-            placeholder="e.g. http://localhost:11434 or https://api.groq.com/openai"
-          />
-          <span class="font-normal">
-            Root URL only — the backend appends the provider-specific path (e.g. /v1/chat/completions).
-          </span>
-        </label>
-
+      @if (preset() === 'custom' || preset() === 'ollama') {
         <div class="space-y-1.5">
-          <label hlmLabel for="chat-api-key" class="text-xs font-medium text-muted-foreground">
-            API key
-            <span class="font-normal">
-              {{ settings.chatApiKeySet ? '— stored (' + settings.chatApiKeyPreview + ')' : '— not set' }}
-            </span>
-          </label>
-          <input
-            hlmInput
-            id="chat-api-key"
-            type="password"
-            autocomplete="off"
-            placeholder="Leave blank to keep current key"
-            [value]="chatApiKeyInput()"
-            [disabled]="chatApiKeyClear()"
-            (input)="chatApiKeyInput.set($any($event.target).value)"
-          />
-          <label class="flex items-center gap-2 text-xs font-normal text-muted-foreground">
-            <input
-              type="checkbox"
-              [checked]="chatApiKeyClear()"
-              (change)="chatApiKeyClear.set($any($event.target).checked)"
-            />
-            Clear the stored key on save
-          </label>
+          <label hlmLabel for="chat-url">Address</label>
+          <div class="relative">
+            <input hlmInput id="chat-url" type="url" [value]="chatBaseUrl()" (input)="chatBaseUrl.set($any($event.target).value)" placeholder="https://…" />
+          </div>
         </div>
-      </section>
+      }
 
-      <!-- Embeddings -->
-      <section class="space-y-4 rounded-lg border border-border bg-card p-4">
-        <div>
-          <h2 class="text-sm font-medium text-card-foreground">Embeddings</h2>
-          <p class="text-xs text-muted-foreground">
-            Used for retrieval over your notes and documents. The model must return exactly
-            <strong>{{ settings.embeddingDimensions }}</strong> dimensions.
-          </p>
-        </div>
-
-        <div class="grid gap-4 sm:grid-cols-2">
-          <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
-            Provider
-            <select
-              class="theme-select"
-              [value]="embeddingProvider()"
-              (change)="embeddingProvider.set($any($event.target).value)"
-            >
-              @for (provider of providers; track provider) {
-                <option [value]="provider">{{ provider }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
-            Model
-            <input
-              hlmInput
-              [value]="embeddingModel()"
-              (input)="embeddingModel.set($any($event.target).value)"
-              placeholder="e.g. nomic-embed-text"
-            />
-          </label>
-        </div>
-
-        <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
-          Base URL
-          <input
-            hlmInput
-            [value]="embeddingBaseUrl()"
-            (input)="embeddingBaseUrl.set($any($event.target).value)"
-            placeholder="e.g. http://localhost:11434"
-          />
-        </label>
-
+      @if (preset() !== 'ollama') {
         <div class="space-y-1.5">
-          <label hlmLabel for="embedding-api-key" class="text-xs font-medium text-muted-foreground">
-            API key
-            <span class="font-normal">
-              {{
-                settings.embeddingApiKeySet
-                  ? '— stored (' + settings.embeddingApiKeyPreview + ')'
-                  : '— not set'
-              }}
-            </span>
-          </label>
-          <input
-            hlmInput
-            id="embedding-api-key"
-            type="password"
-            autocomplete="off"
-            placeholder="Leave blank to keep current key"
-            [value]="embeddingApiKeyInput()"
-            [disabled]="embeddingApiKeyClear()"
-            (input)="embeddingApiKeyInput.set($any($event.target).value)"
-          />
-          <label class="flex items-center gap-2 text-xs font-normal text-muted-foreground">
-            <input
-              type="checkbox"
-              [checked]="embeddingApiKeyClear()"
-              (change)="embeddingApiKeyClear.set($any($event.target).checked)"
-            />
-            Clear the stored key on save
-          </label>
-        </div>
-      </section>
-
-      <!-- Guardrails & template -->
-      <section class="space-y-4 rounded-lg border border-border bg-card p-4">
-        <div>
-          <h2 class="text-sm font-medium text-card-foreground">Guardrails &amp; system prompt</h2>
-          <p class="text-xs text-muted-foreground">
-            Global rules pinned into every chat's system prompt, regardless of workspace.
-          </p>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-muted-foreground">Guardrails</span>
-            <button hlmBtn type="button" variant="ghost" size="sm" (click)="resetGuardrails()">
-              Reset to default
-            </button>
-          </div>
-          <textarea
-            rows="4"
-            [value]="guardrails()"
-            (input)="onGuardrailsInput($event)"
-            class="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-          ></textarea>
-          @if (guardrailsTouched()) {
-            <p class="text-xs text-muted-foreground">
-              Saving with an empty field resets it to the built-in default.
-            </p>
-          }
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-muted-foreground">System prompt template</span>
-            <button hlmBtn type="button" variant="ghost" size="sm" (click)="resetTemplate()">
-              Reset to default
-            </button>
-          </div>
-          <textarea
-            rows="6"
-            [value]="promptTemplate()"
-            (input)="onTemplateInput($event)"
-            class="w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-          ></textarea>
-          <p class="text-xs text-muted-foreground">
-            Placeholders: <code>{{ placeholders[0] }}</code>, <code>{{ placeholders[1] }}</code>,
-            <code>{{ placeholders[2] }}</code>
-          </p>
-          @if (missingPlaceholders().length > 0) {
-            <p class="text-xs text-warning">
-              Missing placeholders: {{ missingPlaceholders().join(', ') }} — that context will simply be
-              dropped from the prompt.
-            </p>
-          }
-        </div>
-      </section>
-    }
-
-    <!-- Test report -->
-    @if (store.report(); as report) {
-      <section class="space-y-3">
-        <h2 class="text-sm font-medium text-foreground">Connection test</h2>
-
-        <div class="grid gap-3 sm:grid-cols-2">
-          <div class="space-y-2 rounded-lg border border-border bg-card p-4">
-            <div class="flex items-center gap-2">
-              <lucide-icon
-                [img]="report.chat.success ? CircleCheck : CircleX"
-                class="w-4 h-4"
-                [class.text-success]="report.chat.success"
-                [class.text-destructive]="!report.chat.success"
-              />
-              <span class="text-sm font-medium text-card-foreground">Chat</span>
-              @if (report.chat.success && report.chat.modelAvailable) {
-                <span class="ml-auto rounded bg-success-surface px-1.5 py-0.5 text-xs text-success">
-                  Model available
-                </span>
-              }
-            </div>
-            <p class="text-xs text-muted-foreground">{{ report.chat.message }}</p>
-
-            @if (!report.chat.modelAvailable && report.chat.models.length > 0) {
-              <div class="text-xs text-muted-foreground">
-                <p class="font-medium">Available models (first 10):</p>
-                <ul class="list-inside list-disc">
-                  @for (model of report.chat.models.slice(0, 10); track model) {
-                    <li>{{ model }}</li>
-                  }
-                </ul>
-              </div>
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+            <label hlmLabel for="chat-api-key">API key</label>
+            @if (keyUrl(); as url) {
+              <a [href]="url" target="_blank" rel="noopener" class="text-sm text-primary underline underline-offset-2">Get a key</a>
             }
           </div>
+          <div class="relative">
+            <input
+              hlmInput
+              id="chat-api-key"
+              type="password"
+              autocomplete="off"
+              [placeholder]="hasStoredKey() ? 'Saved (' + settings.chatApiKeyPreview + '). Type to replace it' : 'Paste your key'"
+              [value]="chatApiKeyInput()"
+              [disabled]="chatApiKeyClear()"
+              (input)="chatApiKeyInput.set($any($event.target).value)"
+            />
+          </div>
+          @if (hasStoredKey()) {
+            <label class="flex min-h-9 items-center gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" [checked]="chatApiKeyClear()" (change)="chatApiKeyClear.set($any($event.target).checked)" />
+              Remove the saved key
+            </label>
+          }
+        </div>
+      }
 
-          <div class="space-y-2 rounded-lg border border-border bg-card p-4">
-            <div class="flex items-center gap-2">
-              <lucide-icon
-                [img]="report.embeddings.success ? CircleCheck : CircleX"
-                class="w-4 h-4"
-                [class.text-success]="report.embeddings.success"
-                [class.text-destructive]="!report.embeddings.success"
-              />
-              <span class="text-sm font-medium text-card-foreground">Embeddings</span>
-              @if (report.embeddings.dimensionsMatchSchema) {
-                <span class="ml-auto rounded bg-success-surface px-1.5 py-0.5 text-xs text-success">
-                  {{ report.embeddings.dimensions }} dims
-                </span>
+      <div class="space-y-1.5">
+        <label hlmLabel for="chat-model">Model</label>
+        <div class="relative">
+          <input
+            hlmInput
+            id="chat-model"
+            list="chat-models"
+            autocomplete="off"
+            autocapitalize="off"
+            [value]="chatModel()"
+            (input)="chatModel.set($any($event.target).value)"
+          />
+        </div>
+        <datalist id="chat-models">
+          @for (model of store.report()?.chat?.models ?? []; track model) {
+            <option [value]="model"></option>
+          }
+        </datalist>
+        <p class="text-sm text-muted-foreground">
+          Not sure of the name? Type anything, press Test, then pick from the list.
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <button hlmBtn type="button" variant="outline" (click)="test()" [disabled]="store.testing()">
+          {{ store.testing() ? 'Testing…' : 'Test' }}
+        </button>
+        @if (store.report(); as report) {
+          <p
+            role="status"
+            class="flex items-start gap-2 text-sm"
+            [class.text-success]="report.chat.success && report.chat.modelAvailable"
+            [class.text-warning]="report.chat.success && !report.chat.modelAvailable"
+            [class.text-destructive]="!report.chat.success"
+          >
+            <lucide-icon [img]="report.chat.success && report.chat.modelAvailable ? CircleCheck : CircleX" class="mt-0.5 h-4 w-4 shrink-0" />
+            <span class="min-w-0 break-words">{{ report.chat.message }}</span>
+          </p>
+          @if (!(report.chat.success && report.chat.modelAvailable) && report.chat.models.length > 0) {
+            <div class="flex max-h-56 flex-wrap gap-2 overflow-y-auto">
+              @for (model of report.chat.models; track model) {
+                <button
+                  type="button"
+                  class="min-h-9 max-w-full truncate rounded-full border border-border px-3 text-sm hover:bg-accent/50"
+                  (click)="chatModel.set(model)"
+                >
+                  {{ model }}
+                </button>
               }
             </div>
-            <p class="text-xs text-muted-foreground">{{ report.embeddings.message }}</p>
+          }
+        }
+      </div>
+    </section>
+
+    <section class="paper-card">
+      <div>
+        <h2>Search model</h2>
+        <p class="text-sm text-muted-foreground">
+          Finds the passages that match a question. It must return {{ settings.embeddingDimensions }} numbers per
+          passage. Changing it re-indexes everything.
+        </p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label hlmLabel for="embedding-model">Model</label>
+        <div class="relative">
+          <input hlmInput id="embedding-model" autocapitalize="off" [value]="embeddingModel()" (input)="embeddingModel.set($any($event.target).value)" />
+        </div>
+      </div>
+
+      <details class="group/adv">
+        <summary class="flex min-h-9 cursor-pointer list-none items-center gap-1 text-sm text-primary [&::-webkit-details-marker]:hidden">
+          <lucide-icon [img]="ChevronRight" class="h-4 w-4 transition-transform group-open/adv:rotate-90" />
+          Connection
+        </summary>
+        <div class="space-y-4 pt-2">
+          <div class="space-y-1.5">
+            <label hlmLabel for="embedding-provider">Type</label>
+            <div class="relative">
+              <select id="embedding-provider" class="theme-select" (change)="embeddingProvider.set($any($event.target).value)">
+                <option value="Ollama" [selected]="embeddingProvider() === 'Ollama'">Ollama</option>
+                <option value="OpenAiCompatible" [selected]="embeddingProvider() === 'OpenAiCompatible'">OpenAI-compatible</option>
+              </select>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label hlmLabel for="embedding-url">Address</label>
+            <div class="relative">
+              <input hlmInput id="embedding-url" type="url" [value]="embeddingBaseUrl()" (input)="embeddingBaseUrl.set($any($event.target).value)" />
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label hlmLabel for="embedding-api-key">API key</label>
+            <div class="relative">
+              <input
+                hlmInput
+                id="embedding-api-key"
+                type="password"
+                autocomplete="off"
+                [placeholder]="settings.embeddingApiKeySet ? 'Saved (' + settings.embeddingApiKeyPreview + '). Type to replace it' : 'Not needed for Ollama'"
+                [value]="embeddingApiKeyInput()"
+                [disabled]="embeddingApiKeyClear()"
+                (input)="embeddingApiKeyInput.set($any($event.target).value)"
+              />
+            </div>
+            @if (settings.embeddingApiKeySet) {
+              <label class="flex min-h-9 items-center gap-2 text-sm text-muted-foreground">
+                <input type="checkbox" [checked]="embeddingApiKeyClear()" (change)="embeddingApiKeyClear.set($any($event.target).checked)" />
+                Remove the saved key
+              </label>
+            }
           </div>
         </div>
+      </details>
 
-        @if (!report.embeddings.dimensionsMatchSchema) {
-          <div
-            class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-surface px-3 py-2 text-xs text-warning"
-          >
-            <lucide-icon [img]="Wrench" class="mt-0.5 w-4 h-4 shrink-0" />
-            <span>
-              This embedding model does not return 768 dimensions, so it cannot be used with the
-              current vector index. Saving it will make retrieval fail — pick a 768-dim model such as
-              <code>nomic-embed-text</code>.
-            </span>
+      @if (store.report(); as report) {
+        <p
+          role="status"
+          class="flex items-start gap-2 text-sm"
+          [class.text-success]="report.embeddings.dimensionsMatchSchema"
+          [class.text-destructive]="!report.embeddings.dimensionsMatchSchema"
+        >
+          <lucide-icon [img]="report.embeddings.dimensionsMatchSchema ? CircleCheck : CircleX" class="mt-0.5 h-4 w-4 shrink-0" />
+          <span class="min-w-0 break-words">{{ report.embeddings.message }}</span>
+        </p>
+      }
+    </section>
+
+    <section class="paper-card">
+      <div>
+        <h2>Scanned pages</h2>
+        <p class="text-sm text-muted-foreground">
+          Scanned PDFs are read on the StudyApp server, and nothing is sent anywhere. For handwriting, diagrams and
+          poor scans you can add an online reader.
+        </p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label hlmLabel for="reader-preset">For pages it reads badly</label>
+        <select id="reader-preset" class="theme-select" (change)="chooseReader($any($event.target).value)">
+          <option value="off" [selected]="readerPreset() === 'off'">Keep the server's text</option>
+          @for (option of presets; track option.id) {
+            <option [value]="option.id" [selected]="option.id === readerPreset()">Ask {{ option.label }}</option>
+          }
+          <option value="custom" [selected]="readerPreset() === 'custom'">Ask another OpenAI-compatible service</option>
+        </select>
+        @if (readerPreset() !== 'off' && readerBaseUrl().startsWith('https://')) {
+          <p class="text-sm text-muted-foreground">Those pages, and pictures in uploads and scribbles, are sent to this service.</p>
+        }
+      </div>
+
+      @if (readerPreset() !== 'off') {
+        @if (readerPreset() === 'custom' || readerPreset() === 'ollama') {
+          <div class="space-y-1.5">
+            <label hlmLabel for="reader-url">Address</label>
+            <input hlmInput id="reader-url" type="url" [value]="readerBaseUrl()" (input)="readerBaseUrl.set($any($event.target).value)" placeholder="https://…" />
           </div>
         }
-      </section>
-    }
-  </main>
-</div>
+
+        @if (readerPreset() !== 'ollama') {
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+              <label hlmLabel for="reader-api-key">API key</label>
+              @if (readerKeyUrl(); as url) {
+                <a [href]="url" target="_blank" rel="noopener" class="text-sm text-primary underline underline-offset-2">Get a key</a>
+              }
+            </div>
+            <input
+              hlmInput
+              id="reader-api-key"
+              type="password"
+              autocomplete="off"
+              [placeholder]="readerHasKey() ? 'Saved (' + settings.visionApiKeyPreview + '). Type to replace it' : readerSharesChatKey() ? 'Uses the chat model\'s key' : 'Paste your key'"
+              [value]="readerApiKeyInput()"
+              (input)="readerApiKeyInput.set($any($event.target).value)"
+            />
+          </div>
+        }
+
+        <div class="space-y-1.5">
+          <label hlmLabel for="reader-model">Model</label>
+          <input hlmInput id="reader-model" autocomplete="off" autocapitalize="off" [value]="readerModel()" (input)="readerModel.set($any($event.target).value)" />
+          <p class="text-sm text-muted-foreground">It must be able to read pictures.</p>
+        </div>
+
+        <button hlmBtn type="button" variant="outline" (click)="test()" [disabled]="store.testing()">
+          {{ store.testing() ? 'Testing…' : 'Test reader' }}
+        </button>
+        @if (store.report()?.vision; as vision) {
+          <p role="status" class="flex items-start gap-2 text-sm" [class.text-success]="vision.success" [class.text-destructive]="!vision.success">
+            <lucide-icon [img]="vision.success ? CircleCheck : CircleX" class="mt-0.5 h-4 w-4 shrink-0" />
+            <span class="min-w-0 break-words">{{ vision.message }}</span>
+          </p>
+        }
+      }
+    </section>
+
+    <section class="paper-card">
+      <div>
+        <h2>Instructions</h2>
+        <p class="text-sm text-muted-foreground">Sent with every question, in every workspace.</p>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label hlmLabel for="guardrails">Rules for the assistant</label>
+          <button hlmBtn type="button" variant="ghost" size="sm" (click)="resetGuardrails()">Use default</button>
+        </div>
+        <div class="relative">
+          <textarea id="guardrails" rows="6" class="text-area" [value]="guardrails()" (input)="onGuardrailsInput($event)"></textarea>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label hlmLabel for="prompt-template">Prompt layout</label>
+          <button hlmBtn type="button" variant="ghost" size="sm" (click)="resetTemplate()">Use default</button>
+        </div>
+        <div class="relative">
+          <textarea id="prompt-template" rows="8" class="text-area font-mono" [value]="promptTemplate()" (input)="onTemplateInput($event)"></textarea>
+        </div>
+        @if (missingPlaceholders().length > 0) {
+          <p class="text-sm text-warning">
+            Missing {{ missingPlaceholders().join(', ') }}. The assistant won't see that part.
+          </p>
+        }
+      </div>
+    </section>
+  }
+</app-settings-page>

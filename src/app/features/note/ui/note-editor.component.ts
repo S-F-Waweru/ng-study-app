@@ -11,12 +11,11 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { LucideAngularModule, Bold, Italic, List, Table as TableIcon, Image as ImageIcon, Link2, Download } from 'lucide-angular';
 import { Table } from '@tiptap/extension-table';
 import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
-import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 
 @Component({
   selector: 'app-note-editor',
   standalone: true,
-  imports: [HlmButtonImports, LucideAngularModule, SketchBorderDirective],
+  imports: [HlmButtonImports, LucideAngularModule],
   styles: `
     :host {
       display: block;
@@ -26,10 +25,7 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
   `,
   template: `
     <div
-      class="note-editor rule-ink"
-      appSketchBorder="rect"
-      [sketchStrokeWidth]="1.3"
-      [sketchRoughness]="1.15"
+      class="note-editor"
     >
       <div class="note-editor__toolbar">
         <button hlmBtn variant="ghost" size="icon" aria-label="Bold" title="Bold" (click)="editor.chain().focus().toggleBold().run()">

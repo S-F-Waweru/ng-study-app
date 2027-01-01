@@ -2,9 +2,10 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, signal, 
 import { Autosave } from '../../../shared/autosave';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { SketchBorderDirective } from '@spartan-ng/helm/utils';
-import { LucideAngularModule, Link2, Plus, Trash2, X } from 'lucide-angular';
+import { LucideAngularModule, PencilRuler, Plus, Trash2, X } from 'lucide-angular';
 import { toast } from '@spartan-ng/brain/sonner';
+import { DetailHeaderComponent, SplitPanelComponent } from '../../../shared/ui/split-panel.component';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { ScribbleStore } from '../data-access/scribble.store';
 import { ScribbleService } from '../data-access/scribble.service';
 
@@ -36,86 +37,62 @@ function loadExcalidrawWidget(): Promise<void> {
 @Component({
   selector: 'app-scribble-panel',
   standalone: true,
-  imports: [HlmButtonImports, LucideAngularModule, SketchBorderDirective],
+  imports: [HlmButtonImports, LucideAngularModule, SplitPanelComponent, DetailHeaderComponent, EmptyStateComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA], // required — <excalidraw-widget> is not a known Angular element
   template: `
-    <div class="flex h-full max-md:flex-col">
-      <div
-        class="shrink-0 max-md:max-h-48 max-md:overflow-y-auto md:w-64 md:border-r border-border rule-ink"
-        appSketchBorder="right"
-        [sketchStrokeWidth]="1.5"
-        [sketchRoughness]="1"
-      >
-        <div class="h-full space-y-2 overflow-y-auto p-3">
-          <div class="flex items-center justify-between">
-            <span class="section-label">Scribbles</span>
-            <button hlmBtn variant="ghost" size="icon" aria-label="New scribble" title="New scribble" (click)="createDraft()">
-              <lucide-icon [img]="Plus" class="w-4 h-4" />
-            </button>
-          </div>
-          @for (scribble of store.scribbles(); track scribble.id) {
-            <button
-              (click)="select(scribble)"
-              class="w-full text-left rounded-md px-2 py-1.5 text-sm truncate text-foreground"
-              [class.bg-accent]="selected()?.id === scribble.id"
-            >
-              {{ scribble.title }}
-            </button>
-          } @empty {
-            <p class="text-sm text-muted-foreground">No scribbles here yet.</p>
-            <button hlmBtn size="sm" (click)="createDraft()">Start a sketch</button>
+    <app-split-panel label="Scribbles" [detailOpen]="!!selected()">
+      <button panelActions hlmBtn variant="ghost" size="icon" aria-label="New scribble" title="New scribble" (click)="createDraft()">
+        <lucide-icon [img]="Plus" class="h-5 w-5" />
+      </button>
+
+      <div panelList class="space-y-1">
+        @for (scribble of store.scribbles(); track scribble.id) {
+          <button type="button" class="list-row" [class.is-active]="selected()?.id === scribble.id" (click)="select(scribble)">
+            <span class="truncate" [title]="scribble.title">{{ scribble.title }}</span>
+          </button>
+        } @empty {
+          @if (store.loading()) {
+            <p class="px-1 text-muted-foreground">Loading…</p>
+          } @else {
+            <p class="px-1 pb-2 text-muted-foreground">No scribbles here yet.</p>
+            <button hlmBtn (click)="createDraft()">Start a sketch</button>
           }
+        }
+      </div>
 
-          @if (selected(); as scribble) {
-            <div class="mt-3 border-t border-border pt-3 space-y-2">
-              <span class="section-label flex items-center gap-1">
-                <lucide-icon [img]="Link2" class="w-3 h-3" />
-                Linked notes
-              </span>
+      @if (selected(); as scribble) {
+        <app-detail-header backLabel="Back to scribbles" (back)="close()">
+          <input aria-label="Scribble title" [value]="scribble.title" (blur)="saveTitle($event, scribble)" class="detail-title" />
+          <button headerActions hlmBtn variant="ghost" size="icon" aria-label="Delete scribble" title="Delete scribble" (click)="remove(scribble)">
+            <lucide-icon [img]="Trash2" class="h-4 w-4" />
+          </button>
+        </app-detail-header>
+        @if (store.error(); as error) {
+          <p role="alert" class="px-4 pb-2 text-sm text-destructive">{{ error }}</p>
+        }
 
-              <div class="flex flex-wrap gap-1">
-                @for (note of linkedNotes(scribble.id); track note.id) {
-                  <span
-                    class="inline-flex items-center gap-1 rounded-md border border-secondary-foreground/25 bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground"
-                  >
-                    <span class="truncate max-w-32">{{ note.title }}</span>
-                    <button
-                      type="button"
-                      class="text-muted-foreground hover:text-foreground"
-                      [attr.aria-label]="'Unlink ' + note.title"
-                      (click)="unlinkNote(scribble, note)"
-                    >
-                      <lucide-icon [img]="X" class="w-3 h-3" />
-                    </button>
-                  </span>
-                } @empty {
-                  <span class="text-xs text-muted-foreground">None yet.</span>
-                }
-              </div>
-
-              <select class="theme-select" appSketchBorder (change)="onLinkSelected(scribble, $event)">
+        <div class="flex flex-wrap items-center gap-2 px-3 pb-2 md:px-4">
+          @for (note of linkedNotes(scribble.id); track note.id) {
+            <span class="inline-flex max-w-full items-center gap-1 rounded-full bg-accent py-0.5 pl-3 pr-1 text-sm text-secondary-foreground">
+              <span class="max-w-40 truncate">{{ note.title }}</span>
+              <button type="button" class="p-1.5" [attr.aria-label]="'Unlink ' + note.title" (click)="unlinkNote(scribble, note)">
+                <lucide-icon [img]="X" class="h-3.5 w-3.5" />
+              </button>
+            </span>
+          }
+          @if (linkableNotes(scribble.id).length > 0) {
+            <span class="relative w-44">
+              <select class="theme-select" aria-label="Link a note" (change)="onLinkSelected(scribble, $event)">
                 <option value="">Link a note…</option>
                 @for (note of linkableNotes(scribble.id); track note.id) {
                   <option [value]="note.id">{{ note.title }}</option>
                 }
               </select>
-
-              <button hlmBtn variant="ghost" size="sm" (click)="remove(scribble)">
-                <lucide-icon [img]="Trash2" class="mr-1 h-4 w-4" />
-                Delete scribble
-              </button>
-            </div>
+            </span>
           }
         </div>
-      </div>
 
-      <div
-        class="relative min-h-0 flex-1 bg-card rule-ink"
-        appSketchBorder="rect"
-        [sketchStrokeWidth]="1.4"
-        [sketchRoughness]="1"
-      >
-        @if (selected(); as scribble) {
+        <div class="relative min-h-0 flex-1 overflow-hidden border-t border-border">
           @for (id of [scribble.id]; track id) {
             <excalidraw-widget
               [attr.scene]="scribble.canvasData"
@@ -124,11 +101,11 @@ function loadExcalidrawWidget(): Promise<void> {
               style="display:block; height:100%; width:100%;"
             ></excalidraw-widget>
           }
-        } @else {
-          <p class="p-4 text-muted-foreground text-sm">Select a scribble to open it.</p>
-        }
-      </div>
-    </div>
+        </div>
+      } @else {
+        <app-empty-state [icon]="PencilRuler" heading="Pick a scribble" text="Choose a sketch from the list to open it, or start a new one." />
+      }
+    </app-split-panel>
   `,
 })
 export class ScribblePanelComponent {
@@ -142,7 +119,7 @@ export class ScribblePanelComponent {
   protected readonly selected = signal<Scribble | null>(null);
   protected readonly Plus = Plus;
   protected readonly Trash2 = Trash2;
-  protected readonly Link2 = Link2;
+  protected readonly PencilRuler = PencilRuler;
   protected readonly X = X;
 
   /** Notes of the selected scribble's scope, used for the link picker. */
@@ -155,6 +132,7 @@ export class ScribblePanelComponent {
   private readonly linkedByScribble = signal<Record<string, string[]>>({});
 
   // Excalidraw reports every stroke; only persist after a pause
+  private canvas = ''; // the latest drawing; the widget only reads its scene attribute once
   private readonly autosave = new Autosave<Pick<Scribble, 'id' | 'title' | 'canvasData'>>((draft) =>
     this.store.updateCanvas(draft),
   );
@@ -180,7 +158,7 @@ export class ScribblePanelComponent {
   async createDraft() {
     const scope = this.activeScope.scope();
     if (!scope) return;
-    const title = await this.dialogs.promptText({ title: 'create Note', label: 'title' });
+    const title = await this.dialogs.promptText({ title: 'New scribble', label: 'Title' });
 
     if (title) {
       this.store.create({ ...scope, title, canvasData: '{}' });
@@ -191,6 +169,7 @@ export class ScribblePanelComponent {
     if (scribble.id === this.selected()?.id) return;
     this.autosave.flush();
     this.selected.set(scribble);
+    this.canvas = scribble.canvasData;
     this.loadScopeNotes(scribble);
   }
 
@@ -213,7 +192,26 @@ export class ScribblePanelComponent {
 
   onSceneChange(event: Event, scribble: Scribble) {
     const canvasData = (event as CustomEvent<string>).detail;
+    this.canvas = canvasData;
     this.autosave.queue({ id: scribble.id, title: scribble.title, canvasData });
+  }
+
+  protected close() {
+    this.autosave.flush();
+    this.selected.set(null);
+  }
+
+  protected saveTitle(event: Event, scribble: Scribble) {
+    const input = event.target as HTMLInputElement;
+    const title = input.value.trim();
+    if (!title) {
+      input.value = scribble.title;
+      return;
+    }
+    if (title === scribble.title) return;
+    this.selected.set({ ...scribble, title });
+    this.autosave.queue({ id: scribble.id, title, canvasData: this.canvas });
+    this.autosave.flush();
   }
 
   async remove(scribble: Scribble) {

@@ -49,6 +49,13 @@ export const routes: Routes = [
       import('./features/auth/account.component').then((m) => m.AccountComponent),
   },
   {
+    path: 'settings/appearance',
+    title: 'Appearance · StudyApp',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./shared/ui/theme-settings.component').then((m) => m.ThemeSettingsComponent),
+  },
+  {
     path: 'settings/ai',
     title: 'AI settings · StudyApp',
     canActivate: [authGuard, adminGuard],
