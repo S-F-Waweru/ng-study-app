@@ -1,3 +1,4 @@
+import { LucideAngularModule, Plus } from 'lucide-angular';
 import { Component, OnInit, inject, input, computed } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FolderStore } from '../data-access/folder.store';
@@ -7,12 +8,14 @@ import { DialogHelperService } from '../../../shared/services/dialog-helper.serv
 @Component({
   selector: 'app-folder-tree',
   standalone: true,
-  imports: [FolderNodeComponent, ...HlmButtonImports],
+  imports: [FolderNodeComponent, LucideAngularModule, ...HlmButtonImports],
   template: `
     <div class="space-y-1">
       <div class="flex items-center justify-between px-1">
-        <span class="text-xs font-medium text-muted-foreground uppercase">Folders</span>
-        <button hlmBtn variant="ghost" size="sm" (click)="addRootFolder()">+ New</button>
+        <span class="section-label">Folders</span>
+        <button hlmBtn variant="ghost" size="icon" aria-label="New folder" title="New folder" (click)="addRootFolder()">
+          <lucide-icon [img]="Plus" class="h-4 w-4" />
+        </button>
       </div>
       @for (folder of rootFolders(); track folder.id) {
         <app-folder-node [folder]="folder" />
@@ -21,6 +24,7 @@ import { DialogHelperService } from '../../../shared/services/dialog-helper.serv
   `,
 })
 export class FolderTreeComponent implements OnInit {
+  protected readonly Plus = Plus;
   readonly workspaceId = input.required<string>();
   private readonly dialogs = inject(DialogHelperService);
 
@@ -32,7 +36,7 @@ export class FolderTreeComponent implements OnInit {
   }
 
   async addRootFolder() {
-    const name = await this.dialogs.promptText({ title: 'New folder name', label: 'Name' });
+    const name = await this.dialogs.promptText({ title: 'New folder', label: 'Name' });
     if (name) this.store.create({ workspaceId: this.workspaceId(), parentFolderId: null, name });
   }
 }

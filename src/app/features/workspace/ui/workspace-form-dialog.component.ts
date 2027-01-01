@@ -19,7 +19,7 @@ export interface WorkspaceFormData {
   imports: [ReactiveFormsModule, ...HlmDialogImports, ...HlmButtonImports, ...HlmLabelImports, ...HlmInputImports],
   template: `
     <hlm-dialog-header>
-      <h3 hlmDialogTitle>{{ context.mode === 'edit' ? 'Rename Workspace' : 'New Workspace' }}</h3>
+      <h3 hlmDialogTitle class="font-display">{{ context.mode === 'edit' ? 'Rename Workspace' : 'New Workspace' }}</h3>
       <p hlmDialogDescription>
         {{ context.mode === 'edit' ? 'Update the workspace name.' : 'Give your workspace a name.' }}
       </p>

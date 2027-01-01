@@ -3,6 +3,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { pipe, switchMap, exhaustMap } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
 import { inject } from '@angular/core';
+import { toast } from '@spartan-ng/brain/sonner';
 import { FolderService } from './folder.service';
 import { CreateFolderRequest, Folder, UpdateFolderRequest } from './folder.model';
 
@@ -81,7 +82,11 @@ export const FolderStore = signalStore(
               const remaining = (store.childrenByKey()[key] ?? []).filter(f => f.id !== folder.id);
               patchState(store, { childrenByKey: { ...store.childrenByKey(), [key]: remaining } });
             },
-            error: (err: Error) => patchState(store, { error: err.message }),
+            error: (err: Error) => {
+              patchState(store, { error: err.message });
+              // 500 when the folder still has sub-folders (Restrict FK)
+              toast.error('Failed to delete folder', { description: err.message });
+            },
           })
         ))
       )

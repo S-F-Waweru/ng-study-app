@@ -1,6 +1,6 @@
 import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { pipe, switchMap, tap, exhaustMap } from 'rxjs';
+import { concatMap, pipe, switchMap, tap, exhaustMap } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
 import { inject } from '@angular/core';
 import { NoteService } from './note.service';
@@ -44,7 +44,7 @@ export const NoteStore = signalStore(
 
     update: rxMethod<{ id: string; request: UpdateNoteRequest }>(
       pipe(
-        switchMap(({ id, request }) => service.update(id, request).pipe(
+        concatMap(({ id, request }) => service.update(id, request).pipe(
           tapResponse({
             next: () => patchState(store, {
               notes: store.notes().map(n =>

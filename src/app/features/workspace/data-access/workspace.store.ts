@@ -15,6 +15,22 @@ interface WorkspaceState {
 
 const initialState: WorkspaceState = { workspaces: [], loading: false, error: null };
 
+/** Mirrors the server-side merge semantics locally (undefined/null = keep, "" = clear). */
+function applyWorkspaceUpdate(workspace: Workspace, request: UpdateWorkspaceRequest): Workspace {
+  return {
+    ...workspace,
+    name: request.name,
+    description:
+      request.description === undefined || request.description === null
+        ? workspace.description
+        : request.description.trim() || null,
+    customInstructions:
+      request.customInstructions === undefined || request.customInstructions === null
+        ? workspace.customInstructions
+        : request.customInstructions.trim() || null,
+  };
+}
+
 export const WorkspaceStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
@@ -71,6 +87,29 @@ export const WorkspaceStore = signalStore(
               error: (err: Error) => {
                 patchState(store, { error: err.message });
                 toast.error('Failed to rename workspace');
+              },
+            }),
+          ),
+        ),
+      ),
+    ),
+
+    update: rxMethod<{ id: string; request: UpdateWorkspaceRequest }>(
+      pipe(
+        switchMap(({ id, request }) =>
+          service.update(id, request).pipe(
+            tapResponse({
+              next: () => {
+                patchState(store, {
+                  workspaces: store.workspaces().map((w) =>
+                    w.id === id ? applyWorkspaceUpdate(w, request) : w,
+                  ),
+                });
+                toast.success('Workspace updated', { description: request.name });
+              },
+              error: (err: Error) => {
+                patchState(store, { error: err.message });
+                toast.error('Failed to update workspace', { description: err.message });
               },
             }),
           ),

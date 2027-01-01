@@ -1,3 +1,13 @@
+/* The gradient wall behind everything. */
+@utility bg-backdrop {
+  background: var(--backdrop) fixed;
+}
+
+/* The translucent panel the app sits in. */
+@utility bg-frame {
+  background: var(--frame);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -5,12 +15,39 @@
 
   html {
     font-family: var(--font-sans);
+    /* every size is in rem, so this scales the whole app: 16px on phones up to 20px on large monitors */
+    font-size: clamp(100%, 0.875rem + 0.2vw, 125%);
+    -webkit-text-size-adjust: 100%;
     background: var(--background);
   }
 
   body {
     @apply min-h-dvh bg-background text-foreground antialiased;
+    font-weight: 450;
     margin: 0;
+  }
+
+  /* Paper grain over the whole app: the one texture every surface shares. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    pointer-events: none;
+    opacity: 0.22;
+    mix-blend-mode: multiply;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
+  }
+
+  :root.dark body::after {
+    mix-blend-mode: screen;
+    opacity: 0.09;
+  }
+
+  :is(h1, h2, h3, h4) {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    letter-spacing: -0.015em;
   }
 
   button,
@@ -23,16 +60,269 @@
   ::selection {
     background: color-mix(in oklch, var(--primary) 28%, transparent);
   }
+
+  input,
+  select,
+  textarea {
+    accent-color: var(--primary);
+  }
 }
 
 @layer components {
   .theme-select {
-    @apply h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50;
+    @apply h-10 w-full rounded-lg border border-input bg-card px-2 text-base text-foreground md:text-sm;
+    @apply focus-visible:outline-none;
+  }
+
+  .font-display {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+
+  .section-label {
+    @apply text-lg font-medium text-foreground;
+    letter-spacing: -0.01em;
+  }
+
+  /* A white card on the frame. */
+  .surface {
+    @apply rounded-2xl bg-card text-card-foreground;
+    box-shadow: var(--lift-2);
+  }
+
+  /* A group of controls sharing one rounded white tray. */
+  .tray {
+    @apply flex items-center gap-1 rounded-xl bg-card p-1;
+    box-shadow: var(--lift-1);
+  }
+
+  .tray-item {
+    @apply flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;
+  }
+
+  .tray-item.is-active,
+  .tray-item[aria-selected='true'] {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  /* One row in a list: workspaces, notes, documents, scribbles. */
+  .list-row {
+    @apply flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-base text-foreground transition-colors hover:bg-muted md:min-h-10;
+  }
+
+  .list-row.is-active {
+    @apply bg-accent font-medium text-accent-foreground;
+  }
+
+  /* Editable or plain title of the open note, document or scribble. */
+  .detail-title {
+    @apply block w-full truncate bg-transparent px-1 text-xl text-foreground outline-none;
+    font-family: var(--font-heading);
+    font-weight: 500;
+  }
+
+  .paper-card {
+    @apply space-y-4 rounded-2xl bg-card p-5 text-card-foreground sm:p-7;
+    box-shadow: var(--lift-2);
+  }
+
+  .paper-card h2 {
+    @apply text-xl;
+  }
+
+  .text-area {
+    @apply w-full resize-y rounded-lg border border-input bg-card px-3 py-2 text-base text-foreground outline-none md:text-sm;
+  }
+
+  /* Assistant markdown in the chat panel — token-driven, mirrors the note editor typography. */
+  .chat-markdown {
+    @apply text-base leading-[1.7] text-foreground;
+    overflow-wrap: anywhere;
+  }
+
+  .chat-markdown > :first-child {
+    margin-top: 0;
+  }
+
+  .chat-markdown > :last-child {
+    margin-bottom: 0;
+  }
+
+  .chat-markdown p {
+    margin-block: 0.6rem;
+  }
+
+  .chat-markdown h1,
+  .chat-markdown h2,
+  .chat-markdown h3,
+  .chat-markdown h4 {
+    margin-block: 1rem 0.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .chat-markdown h1 {
+    font-size: 1.35rem;
+  }
+
+  .chat-markdown h2 {
+    font-size: 1.2rem;
+  }
+
+  .chat-markdown h3,
+  .chat-markdown h4 {
+    font-size: 1.05rem;
+  }
+
+  .chat-markdown ul {
+    margin-block: 0.5rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .chat-markdown ol {
+    margin-block: 0.5rem;
+    padding-left: 1.25rem;
+    list-style: decimal;
+  }
+
+  .chat-markdown li + li {
+    margin-top: 0.25rem;
+  }
+
+  .chat-markdown li > ul,
+  .chat-markdown li > ol {
+    margin-block: 0.25rem;
+  }
+
+  .chat-markdown code {
+    border-radius: 0.3rem;
+    background: var(--muted);
+    padding: 0.1em 0.35em;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 0.85em;
+  }
+
+  .chat-markdown pre {
+    margin-block: 0.75rem;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--foreground) 6%, var(--background));
+    padding: 0.75rem 1rem;
+  }
+
+  .chat-markdown pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 0.8125rem;
+  }
+
+  .chat-markdown blockquote {
+    margin-block: 0.75rem;
+    border-left: 3px solid color-mix(in oklch, var(--primary) 60%, transparent);
+    border-radius: 2px;
+    background: color-mix(in oklch, var(--accent) 22%, transparent);
+    padding: 0.4rem 0.75rem;
+    color: var(--muted-foreground);
+  }
+
+  .chat-markdown a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* Retrieved-source chips under an assistant answer. */
+  .chat-source-chip {
+    @apply inline-flex max-w-full items-center gap-1 rounded-full bg-card px-3 py-1 text-sm text-foreground transition-colors hover:bg-accent;
+  }
+
+  /* Inline [S1] citations — anchors injected into rendered markdown, so the
+     styling must live globally rather than in the chat component. */
+  .chat-markdown a.chat-citation {
+    display: inline-flex;
+    align-items: baseline;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--accent) 45%, transparent);
+    padding: 0 0.35em;
+    font-size: 0.78em;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .chat-markdown a.chat-citation:hover {
+    background: color-mix(in oklch, var(--accent) 70%, transparent);
+  }
+
+  .chat-markdown hr {
+    margin-block: 1rem;
+    border-color: var(--border);
+  }
+
+  .chat-markdown table {
+    margin-block: 0.75rem;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  .chat-markdown th,
+  .chat-markdown td {
+    border: 1px solid color-mix(in oklch, var(--foreground) 28%, transparent);
+    padding: 0.35rem 0.5rem;
+    text-align: left;
+  }
+
+  .chat-markdown th {
+    background: color-mix(in oklch, var(--accent) 55%, var(--card));
+    font-weight: 600;
+  }
+
+  .chat-markdown strong {
+    font-weight: 600;
   }
 }
 
+.theme-select {
+  color-scheme: inherit;
+}
 
+/* Depth */
+.lift-1 {
+  box-shadow: var(--lift-1);
+}
+
+.lift-2 {
+  box-shadow: var(--lift-2);
+}
+
+.lift-3,
+[data-slot='dialog-content'] {
+  box-shadow: var(--lift-3);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Fingers need bigger targets than a mouse. */
+@media (pointer: coarse) {
+  [data-slot='button'],
+  [data-slot='input'],
+  .theme-select,
+  .tray-item {
+    min-height: 2.75rem;
+  }
+
+  [data-slot='button'],
+  .tray-item {
+    min-width: 2.75rem;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -46,3 +336,17 @@
 }
 
 
+
+/* The PDF viewer's 100% height only works if its own element has one. */
+ngx-extended-pdf-viewer {
+  display: block;
+  height: 100%;
+}
+
+ngx-extended-pdf-viewer #viewerContainer {
+  background: var(--desk);
+}
+
+ngx-extended-pdf-viewer #viewerContainer .pdfViewer {
+  background: transparent !important; /* the library sets its own grey inline */
+}

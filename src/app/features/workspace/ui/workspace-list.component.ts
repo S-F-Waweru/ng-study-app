@@ -15,7 +15,7 @@ import { DialogHelperService } from '../../../shared/services/dialog-helper.serv
   template: `
     <div class="p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <h1 class="text-lg font-semibold text-foreground">Workspaces</h1>
+        <h1 class="font-display text-lg font-semibold text-foreground">Workspaces</h1>
         <button hlmBtn (click)="createDraft()">
           <lucide-icon [img]="Plus" class="w-4 h-4 mr-1" />
           New Workspace
@@ -45,7 +45,7 @@ import { DialogHelperService } from '../../../shared/services/dialog-helper.serv
               >
                 <lucide-icon [img]="Pencil" class="w-4 h-4" />
               </button>
-              <button hlmBtn variant="ghost" size="icon" (click)="store.remove(workspace.id)">
+              <button hlmBtn variant="ghost" size="icon" (click)="remove(workspace.id, workspace.name)">
                 <lucide-icon [img]="Trash2" class="w-4 h-4" />
               </button>
             </div>
@@ -81,7 +81,12 @@ export class WorkspaceListComponent implements OnInit {
   }
 
   async remove(id: string, name: string) {
-    const confirmed = await this.dialogs.confirm({ title: 'Delete Workspace', message: `Delete "${name}" and everything inside it? This cannot be undone.` });
+    // The backend has no FK cascade from folders/notes/documents to workspaces:
+    // deleting the row orphans its contents, so warn explicitly before doing it.
+    const confirmed = await this.dialogs.confirm({
+      title: 'Delete Workspace',
+      message: `Delete "${name}"? Its folders, notes, documents and scribbles are NOT deleted — the server leaves them orphaned and unreachable. This cannot be undone.`,
+    });
     if (confirmed) this.store.remove(id);
   }
 

@@ -16,32 +16,41 @@ import { DialogHelperService } from '../../../shared/services/dialog-helper.serv
   selector: 'app-note-editor',
   standalone: true,
   imports: [HlmButtonImports, LucideAngularModule],
+  styles: `
+    :host {
+      display: block;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  `,
   template: `
-    <div class="flex flex-col h-full">
-      <div class="flex gap-1 border-b border-border p-2 flex-wrap">
-        <button hlmBtn variant="ghost" size="icon" (click)="editor.chain().focus().toggleBold().run()">
+    <div
+      class="note-editor"
+    >
+      <div class="note-editor__toolbar">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Bold" title="Bold" (click)="editor.chain().focus().toggleBold().run()">
           <lucide-icon [img]="Bold" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="editor.chain().focus().toggleItalic().run()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Italic" title="Italic" (click)="editor.chain().focus().toggleItalic().run()">
           <lucide-icon [img]="Italic" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="editor.chain().focus().toggleBulletList().run()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Bulleted list" title="Bulleted list" (click)="editor.chain().focus().toggleBulletList().run()">
           <lucide-icon [img]="List" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="insertTable()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Insert table" title="Insert table" (click)="insertTable()">
           <lucide-icon [img]="TableIcon" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="insertImage()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Insert image" title="Insert image" (click)="insertImage()">
           <lucide-icon [img]="ImageIcon" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="insertLink()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Insert link" title="Insert link" (click)="insertLink()">
           <lucide-icon [img]="Link2" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="exportMarkdown()" class="ml-auto">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Download as Markdown" title="Download as Markdown" (click)="exportMarkdown()" class="ml-auto">
           <lucide-icon [img]="Download" class="w-4 h-4" />
         </button>
       </div>
-      <div #editorHost class="flex-1 overflow-y-auto p-4 prose prose-sm max-w-none"></div>
+      <div #editorHost class="note-editor__scroll"></div>
     </div>
   `,
 })
