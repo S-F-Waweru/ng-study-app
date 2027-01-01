@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
-import { LucideAngularModule, Bot, Layers, Pencil, Plus } from 'lucide-angular';
+import { LucideAngularModule, Bot, CircleUser, Layers, LogOut, Pencil, Plus } from 'lucide-angular';
 import { firstValueFrom } from 'rxjs';
 import { WorkspaceStore } from '../../features/workspace/data-access/workspace.store';
 import { UpdateWorkspaceRequest, Workspace } from '../../features/workspace/data-access/workspace.model';
@@ -11,6 +11,7 @@ import {
   WorkspaceSettingsDialogComponent,
 } from '../../features/workspace/ui/workspace-settings-dialog.component';
 import { FolderTreeComponent } from '../../features/folder/ui/folder-tree.component';
+import { AuthService } from '../../core/auth/auth.service';
 import { ActiveScopeStore } from '../../core/store/active-scope.store';
 import { DialogHelperService } from '../../shared/services/dialog-helper.service';
 import { ThemeSettingsComponent } from '../../shared/ui/theme-settings.component';
@@ -46,7 +47,7 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
       <div class="flex-1 overflow-y-auto p-2 space-y-1">
         <div class="flex items-center justify-between px-1 py-1">
           <span class="section-label">Workspaces</span>
-          <button hlmBtn variant="ghost" size="icon" (click)="createWorkspace()">
+          <button hlmBtn variant="ghost" size="icon" aria-label="New workspace" title="New workspace" (click)="createWorkspace()">
             <lucide-icon [img]="Plus" class="w-4 h-4" />
           </button>
         </div>
@@ -82,7 +83,15 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
             }
           </div>
         } @empty {
-          <p class="text-xs text-muted-foreground px-1">No workspaces yet.</p>
+          @if (store.loading()) {
+            <p class="px-1 text-xs text-muted-foreground">Loading…</p>
+          } @else if (store.error(); as error) {
+            <p class="px-1 text-xs text-destructive">{{ error }}</p>
+            <button hlmBtn size="sm" variant="outline" (click)="store.load()">Try again</button>
+          } @else {
+            <p class="px-1 pb-2 text-sm text-muted-foreground">No workspaces yet. Create one for each subject you study.</p>
+            <button hlmBtn size="sm" (click)="createWorkspace()">Create a workspace</button>
+          }
         }
       </div>
 
@@ -94,19 +103,36 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
       >
         <app-theme-settings />
 
-        <a
-          routerLink="/settings/ai"
-          class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent"
-        >
-          <lucide-icon [img]="Bot" class="w-4 h-4" />
-          AI settings
-        </a>
+        @if (auth.isAdmin()) {
+          <a
+            routerLink="/settings/ai"
+            class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent"
+          >
+            <lucide-icon [img]="Bot" class="w-4 h-4" />
+            AI settings
+          </a>
+        }
+
+        <div class="flex items-center gap-1">
+          <a
+            routerLink="/account"
+            class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent"
+            [title]="'Account: ' + auth.user()?.email"
+          >
+            <lucide-icon [img]="CircleUser" class="h-4 w-4 shrink-0" />
+            <span class="truncate">{{ auth.displayName() }}</span>
+          </a>
+          <button hlmBtn variant="ghost" size="icon" aria-label="Sign out" title="Sign out" (click)="auth.logout()">
+            <lucide-icon [img]="LogOut" class="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </div>
   `,
 })
 export class WorkspaceSidebarComponent implements OnInit {
   protected readonly store = inject(WorkspaceStore);
+  protected readonly auth = inject(AuthService);
   private readonly activeScope = inject(ActiveScopeStore);
   private readonly dialogService = inject(HlmDialogService);
   private readonly dialogs = inject(DialogHelperService);
@@ -116,6 +142,8 @@ export class WorkspaceSidebarComponent implements OnInit {
   protected readonly Layers = Layers;
   protected readonly Pencil = Pencil;
   protected readonly Bot = Bot;
+  protected readonly CircleUser = CircleUser;
+  protected readonly LogOut = LogOut;
 
   ngOnInit() {
     this.store.load();
@@ -127,7 +155,7 @@ export class WorkspaceSidebarComponent implements OnInit {
   }
 
   async createWorkspace() {
-    const name = await this.dialogs.promptText({ title: 'New Workspace', label: 'Name' });
+    const name = await this.dialogs.promptText({ title: 'New workspace', label: 'Name' });
     if (name) this.store.create({ name });
   }
 

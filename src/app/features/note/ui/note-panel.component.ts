@@ -1,12 +1,11 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { LucideAngularModule, Plus, Trash2 } from 'lucide-angular';
+import { ArrowLeft, LucideAngularModule, Plus, Trash2 } from 'lucide-angular';
 import { NoteStore } from '../data-access/note.store';
 import { Note } from '../data-access/note.model';
 import { ActiveScopeStore } from '../../../core/store/active-scope.store';
 import { NoteEditorComponent } from './note-editor.component';
-import { debounceTime, Subject } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Autosave } from '../../../shared/autosave';
 import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
 import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 
@@ -18,7 +17,8 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
     <div class="flex h-full">
       <!-- list: a table of contents on the desk -->
       <div
-        class="w-52 shrink-0 border-r border-border/70 bg-sidebar/50 rule-ink"
+        [class.max-md:hidden]="selected()"
+        class="w-full shrink-0 md:w-52 border-r border-border/70 bg-sidebar/50 rule-ink"
         appSketchBorder="right"
         [sketchStrokeWidth]="1.5"
         [sketchRoughness]="1"
@@ -26,7 +26,7 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
         <div class="h-full space-y-1.5 overflow-y-auto p-3">
           <div class="flex items-center justify-between">
             <span class="section-label">Notes</span>
-            <button hlmBtn variant="ghost" size="icon" (click)="createDraft()">
+            <button hlmBtn variant="ghost" size="icon" aria-label="New note" title="New note" (click)="createDraft()">
               <lucide-icon [img]="Plus" class="w-4 h-4" />
             </button>
           </div>
@@ -44,12 +44,17 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
             >
               {{ note.title }}
             </button>
+          } @empty {
+            @if (!noteStore.loading()) {
+              <p class="text-sm text-muted-foreground">No notes here yet.</p>
+              <button hlmBtn size="sm" (click)="createDraft()">Write a note</button>
+            }
           }
         </div>
       </div>
 
       <!-- editor -->
-      <div class="flex min-h-0 min-w-0 flex-1 flex-col p-4">
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col p-2 sm:p-4" [class.max-md:hidden]="!selected()">
         @if (selected(); as note) {
           <div class="flex min-h-0 flex-1 flex-col gap-3">
             <div
@@ -58,28 +63,39 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
               [sketchStrokeWidth]="1.3"
               [sketchRoughness]="0.9"
             >
+              <button
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                class="shrink-0 md:hidden"
+                aria-label="Back to notes"
+                (click)="close()"
+              >
+                <lucide-icon [img]="ArrowLeft" class="h-4 w-4" />
+              </button>
               <input
+                aria-label="Note title"
                 [value]="note.title"
                 (blur)="saveTitle($event, note)"
-                class="font-display text-2xl font-semibold bg-transparent outline-none flex-1 text-foreground"
+                class="font-display min-w-0 flex-1 bg-transparent text-2xl font-semibold text-foreground outline-none"
               />
-              <button hlmBtn variant="ghost" size="icon" (click)="remove(note)">
+              <button hlmBtn variant="ghost" size="icon" aria-label="Delete note" title="Delete note" (click)="remove(note)">
                 <lucide-icon [img]="Trash2" class="w-4 h-4" />
               </button>
             </div>
-            <!--            <textarea-->
-            <!--              [value]="note.content"-->
-            <!--              (blur)="saveContent($event, note)"-->
-            <!--              rows="16"-->
-            <!--              class="w-full rounded-md border border-border bg-background p-3 text-sm text-foreground"-->
-            <!--            ></textarea>-->
-            <app-note-editor
-              [content]="note.content"
-              (contentChange)="onContentChange($event, note)"
-            />
+            @if (noteStore.error(); as error) {
+              <p role="alert" class="text-sm text-destructive">{{ error }}</p>
+            }
+            <!-- the editor reads its content once, so every note needs its own instance -->
+            @for (id of [note.id]; track id) {
+              <app-note-editor
+                [content]="note.content"
+                (contentChange)="onContentChange($event, note)"
+              />
+            }
           </div>
         } @else {
-          <p class="text-sm italic text-muted-foreground">Select or create a note.</p>
+          <p class="text-sm italic text-muted-foreground">Select a note to read or edit it.</p>
         }
       </div>
     </div>
@@ -90,40 +106,46 @@ export class NotePanelComponent {
   private readonly activeScope = inject(ActiveScopeStore);
 
   protected readonly selected = signal<Note | null>(null);
+  protected readonly ArrowLeft = ArrowLeft;
   protected readonly Plus = Plus;
   protected readonly Trash2 = Trash2;
 
-  private readonly contentChanges$ = new Subject<{ id: string; title: string; content: string }>();
+  private readonly autosave = new Autosave<Pick<Note, 'id' | 'title' | 'content'>>(({ id, title, content }) =>
+    this.noteStore.update({ id, request: { title, content } }),
+  );
 
   constructor() {
     // this is the scoping concept in action: whenever the active Workspace/Folder changes,
     // the Note list reloads automatically — no manual wiring between Folder and Note components.
     effect(() => {
       const scope = this.activeScope.scope();
-      this.selected.set(null);
-      if (scope) this.noteStore.loadByScope(scope);
+      untracked(() => {
+        this.autosave.flush();
+        this.selected.set(null);
+        if (scope) this.noteStore.loadByScope(scope);
+      });
     });
 
-    this.contentChanges$
-      .pipe(debounceTime(800), takeUntilDestroyed())
-      .subscribe((payload) =>
-        this.noteStore.update({
-          id: payload.id,
-          request: { title: payload.title, content: payload.content },
-        }),
-      );
+    inject(DestroyRef).onDestroy(() => this.autosave.flush());
   }
 
   onContentChange(content: string, note: Note) {
-    this.contentChanges$.next({ id: note.id, title: note.title, content });
+    this.edit({ ...note, content });
   }
+
+  /** Keeps the open note current, so a later title save never carries old content (or the reverse). */
+  private edit(note: Note) {
+    this.selected.set(note);
+    this.autosave.queue({ id: note.id, title: note.title, content: note.content });
+  }
+
   private readonly dialogs = inject(DialogHelperService)
 
   async createDraft() {
 
     const scope = this.activeScope.scope();
     if (!scope) return;
-     const title = await this.dialogs.promptText({title : "create Note",label : "title" })
+     const title = await this.dialogs.promptText({ title: 'New note', label: 'Title' })
     // const title = prompt('Note title') ?? 'Untitled';
     if (title) {
       this.noteStore.create({ ...scope, title, content: '' });
@@ -131,26 +153,32 @@ export class NotePanelComponent {
   }
 
   select(note: Note) {
+    if (note.id === this.selected()?.id) return;
+    this.autosave.flush();
     this.selected.set(note);
   }
 
-  saveTitle(event: Event, note: Note) {
-    const title = (event.target as HTMLInputElement).value;
-    if (title !== note.title) {
-      this.noteStore.update({ id: note.id, request: { title, content: note.content } });
-    }
+  protected close() {
+    this.autosave.flush();
+    this.selected.set(null);
   }
 
-  saveContent(event: Event, note: Note) {
-    const content = (event.target as HTMLTextAreaElement).value;
-    if (content !== note.content) {
-      this.noteStore.update({ id: note.id, request: { title: note.title, content } });
+  saveTitle(event: Event, note: Note) {
+    const input = event.target as HTMLInputElement;
+    const title = input.value.trim();
+    if (!title) {
+      input.value = note.title; // a note without a title can't be found in the list
+      return;
     }
+    if (title === note.title) return;
+    this.edit({ ...note, title });
+    this.autosave.flush();
   }
 
   async remove(note: Note) {
-    const confirmed = await this.dialogs.confirm({ title: 'Delete Note', message: `Delete "${note.title}"?"  This cannot be undone.` });
+    const confirmed = await this.dialogs.confirm({ title: 'Delete note', message: `Delete "${note.title}"? This cannot be undone.` });
     if (confirmed) {
+      this.autosave.discard();
       this.noteStore.remove(note.id);
       this.selected.set(null);
     }

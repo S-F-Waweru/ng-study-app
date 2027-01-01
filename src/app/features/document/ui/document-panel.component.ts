@@ -5,6 +5,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Eye, FileText, LoaderCircle, LucideAngularModule, RefreshCw, Trash2, Upload } from 'lucide-angular';
 import { toast } from '@spartan-ng/brain/sonner';
 import { DocumentStore } from '../data-access/document.store';
+import { AuthService } from '../../../core/auth/auth.service';
 import { ActiveScopeStore } from '../../../core/store/active-scope.store';
 import { DocumentViewerComponent } from './document-viewer.component';
 import { Document, INDEX_STATUS_LABELS, IndexStatus } from '../data-access/document.model';
@@ -17,21 +18,23 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
   standalone: true,
   imports: [HlmButtonImports, LucideAngularModule, DocumentViewerComponent, SketchBorderDirective],
   template: `
-    <div class="p-4 space-y-3">
+    <div class="h-full space-y-3 overflow-y-auto p-4">
       <div class="flex items-center justify-between">
         <span class="section-label">Documents</span>
         <div class="flex items-center gap-1">
-          <button
-            hlmBtn
-            variant="ghost"
-            size="icon"
-            type="button"
-            (click)="reindexStale()"
-            title="Re-index sources produced by an older indexing pipeline"
-            aria-label="Re-index stale sources"
-          >
-            <lucide-icon [img]="RefreshCw" class="w-4 h-4" />
-          </button>
+          @if (auth.isAdmin()) {
+            <button
+              hlmBtn
+              variant="ghost"
+              size="icon"
+              type="button"
+              (click)="reindexStale()"
+              title="Re-index outdated files for every user"
+              aria-label="Re-index outdated files for every user"
+            >
+              <lucide-icon [img]="RefreshCw" class="w-4 h-4" />
+            </button>
+          }
           <button
             hlmBtn
             size="sm"
@@ -64,9 +67,9 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
                 <p class="flex flex-wrap items-center gap-x-1.5 text-[0.72rem] text-muted-foreground">
                   <span [class]="statusClass(doc.indexStatus)">{{ statusLabel(doc.indexStatus) }}</span>
                   @if (doc.indexStatus === 'Indexed') {
-                    <span>· {{ doc.chunkCount }} chunk(s)</span>
+                    <span>· {{ doc.chunkCount }} {{ doc.chunkCount === 1 ? 'section' : 'sections' }}</span>
                     @if (doc.pageCount) {
-                      <span>· {{ doc.pageCount }} page(s)</span>
+                      <span>· {{ doc.pageCount }} {{ doc.pageCount === 1 ? 'page' : 'pages' }}</span>
                     }
                   }
                   @if (isProcessing(doc.indexStatus)) {
@@ -97,24 +100,24 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
               >
                 <lucide-icon [img]="RefreshCw" class="w-4 h-4" />
               </button>
-              <button hlmBtn variant="ghost" size="icon" (click)="select(doc)">
+              <button hlmBtn variant="ghost" size="icon" [attr.aria-label]="'Preview ' + doc.filename" title="Preview" (click)="select(doc)">
                 <lucide-icon [img]="Eye" class="w-4 h-4" />
               </button>
-              <button hlmBtn variant="ghost" size="icon" (click)="remove(doc)">
+              <button hlmBtn variant="ghost" size="icon" [attr.aria-label]="'Delete ' + doc.filename" title="Delete" (click)="remove(doc)">
                 <lucide-icon [img]="Trash2" class="w-4 h-4" />
               </button>
             </div>
           </li>
         } @empty {
-          <p class="text-sm italic text-muted-foreground">No documents in this scope yet.</p>
+          <li class="text-sm text-muted-foreground">
+            No documents here yet. Upload a PDF, Word, Excel, Markdown or image file and the chat can answer from it.
+          </li>
         }
       </ul>
 
       <div class="flex-1">
         @if (selected(); as doc) {
           <app-document-viewer [document]="doc" />
-        } @else {
-          <p class="p-4 text-muted-foreground text-sm">Select a document to preview.</p>
         }
       </div>
     </div>
@@ -122,6 +125,7 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
 })
 export class DocumentPanelComponent {
   protected readonly store = inject(DocumentStore);
+  protected readonly auth = inject(AuthService);
   private readonly activeScope = inject(ActiveScopeStore);
   private readonly dialogs = inject(DialogHelperService);
   private readonly indexing = inject(IndexingService);

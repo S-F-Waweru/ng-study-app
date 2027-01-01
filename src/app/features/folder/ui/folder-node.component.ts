@@ -15,17 +15,17 @@ import { DialogHelperService } from '../../../shared/services/dialog-helper.serv
   template: `
     <div>
       <div class="flex items-center gap-1 rounded-md px-2 py-1 hover:bg-muted group">
-        <button (click)="toggle()" class="p-0.5">
+        <button (click)="toggle()" [attr.aria-expanded]="expanded()" [attr.aria-label]="'Show folders in ' + folder().name" class="p-0.5">
           <lucide-icon [img]="expanded() ? ChevronDown : ChevronRight" class="w-4 h-4 text-muted-foreground" />
         </button>
         <lucide-icon [img]="FolderIcon" class="w-4 h-4 text-primary" />
         <button (click)="select()" class="font-display flex-1 text-left text-sm text-foreground truncate">
           {{ folder().name }}
         </button>
-        <button (click)="addChild()" class="opacity-0 group-hover:opacity-100 p-0.5">
+        <button (click)="addChild()" [attr.aria-label]="'New folder in ' + folder().name" class="p-0.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
           <lucide-icon [img]="Plus" class="w-3.5 h-3.5 text-muted-foreground" />
         </button>
-        <button (click)="remove()" class="opacity-0 group-hover:opacity-100 p-0.5">
+        <button (click)="remove()" [attr.aria-label]="'Delete ' + folder().name" class="p-0.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
           <lucide-icon [img]="Trash2" class="w-3.5 h-3.5 text-muted-foreground" />
         </button>
       </div>
@@ -77,7 +77,7 @@ export class FolderNodeComponent {
   }
 
   async addChild() {
-   const name = await this.dialogs.promptText({title :"New Folder Name", label : "Folder Name"})
+   const name = await this.dialogs.promptText({ title: 'New folder', label: 'Name' })
     if (name) {
       this.store.create({ workspaceId: this.folder().workspaceId, parentFolderId: this.folder().id, name });
       this.expanded.set(true);

@@ -138,7 +138,7 @@ interface RenderedMessage {
       <!-- messages -->
       <div class="relative min-h-0 flex-1">
         <div #scrollArea class="h-full overflow-y-auto" (scroll)="onScroll($event)">
-          <div class="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-6 bg-ruled px-4 py-6">
+          <div class="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-6 paper-ruled px-4 py-6">
             @if (store.loadingHistory()) {
               <div class="flex flex-1 items-center justify-center">
                 <p class="animate-pulse text-sm text-muted-foreground">Loading conversation…</p>
@@ -306,11 +306,10 @@ interface RenderedMessage {
             >
               <lucide-icon [img]="TriangleAlert" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span class="min-w-0 flex-1">
-                This chat has nothing to read: its {{ store.scopeSummary()?.declaredTargets ?? 0 }} target(s)
-                resolve to 0 indexed chunks. Add or re-index sources, then start a new chat.
+                There's nothing to read here yet. Add a note or document, give it a moment to be indexed, then check again.
               </span>
               <button type="button" class="shrink-0 underline underline-offset-2" (click)="recheckScope()">
-                Recheck
+                Check again
               </button>
             </div>
           }
@@ -340,7 +339,9 @@ interface RenderedMessage {
                 [value]="draft()"
                 (input)="onInput($event)"
                 (keydown)="onKeydown($event)"
-                placeholder="Message the study assistant… (Enter to send, Shift+Enter for a new line)"
+                placeholder="Ask about your material…"
+                aria-label="Message"
+                title="Enter to send, Shift+Enter for a new line"
                 [disabled]="store.sending() || store.loadingHistory() || !store.session()"
                 class="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2.5 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
               ></textarea>
@@ -561,13 +562,39 @@ export class ChatPanelComponent {
    */
   protected openSource(source: RetrievedSource) {
     if (source.sourceType === 'document') {
-      window.open(this.documents.getContentUrl(source.sourceId), '_blank', 'noopener');
+      this.openDocument(source);
       return;
     }
     toast.info(source.title ?? this.sourceTypeLabel(source.sourceType), {
       description: [source.locator, source.headingPath, `Open it from the ${this.sourceTypePlural(source.sourceType)} tab.`]
         .filter(Boolean)
         .join(' · '),
+    });
+  }
+
+  /** The file needs the bearer token, so fetch it and show the blob instead of opening its URL. */
+  private openDocument(source: RetrievedSource) {
+    // opened synchronously: browsers block pop-ups that are not a direct result of the click
+    const tab = window.open('', '_blank');
+    this.documents.getContent(source.sourceId).subscribe({
+      next: (blob) => {
+        const viewable = blob.type === 'application/pdf' || blob.type === 'text/plain' || /^image\/(png|jpeg)$/.test(blob.type);
+        const url = URL.createObjectURL(blob);
+        if (viewable && tab) {
+          tab.location.href = url;
+        } else {
+          tab?.close();
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = source.title ?? 'document';
+          link.click();
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: () => {
+        tab?.close();
+        toast.error("Couldn't open the document", { description: 'It may have been deleted.' });
+      },
     });
   }
 

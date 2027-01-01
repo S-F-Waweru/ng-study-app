@@ -1,0 +1,9 @@
+.git
+.angular
+.nx
+.idea
+.vscode
+node_modules
+dist
+docs
+**/.env

@@ -1,5 +1,4 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
 import * as mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
@@ -14,46 +13,58 @@ type ViewerKind = 'pdf' | 'image' | 'text' | 'docx' | 'xlsx' | 'unsupported';
   standalone: true,
   imports: [NgxExtendedPdfViewerModule, SketchBorderDirective],
   template: `
-    @switch (kind()) {
-      @case ('pdf') {
-        <ngx-extended-pdf-viewer [src]="fileUrl()" height="100%" useBrowserLocale="true" />
-      }
-      @case ('image') {
-        <img [src]="fileUrl()" class="max-w-full h-auto mx-auto" [alt]="document().filename" />
-      }
-      @case ('text') {
-        <!-- reading surfaces adopt the book page, like the note editor -->
-        <div
-          class="mx-auto my-4 w-full max-w-[var(--editor-measure)] rule-ink"
-          appSketchBorder="rect"
-          [sketchStrokeWidth]="1.4"
-          [sketchRoughness]="1.1"
-        >
-          <div class="book-page border-0">
-            <pre class="whitespace-pre-wrap font-mono text-sm leading-relaxed">{{ textContent() }}</pre>
+    @if (error()) {
+      <p class="p-4 text-sm text-destructive">{{ error() }}</p>
+    } @else if (loading()) {
+      <p class="p-4 text-sm text-muted-foreground">Loading preview…</p>
+    } @else {
+      @switch (kind()) {
+        @case ('pdf') {
+          @if (fileUrl(); as url) {
+            <ngx-extended-pdf-viewer [src]="url" height="75vh" />
+          }
+        }
+        @case ('image') {
+          <img [src]="fileUrl()" class="max-w-full h-auto mx-auto" [alt]="document().filename" />
+        }
+        @case ('text') {
+          <!-- reading surfaces adopt the book page, like the note editor -->
+          <div
+            class="mx-auto my-4 w-full max-w-[var(--editor-measure)] rule-ink"
+            appSketchBorder="rect"
+            [sketchStrokeWidth]="1.4"
+            [sketchRoughness]="1.1"
+          >
+            <div class="book-page border-0">
+              <pre class="whitespace-pre-wrap font-mono text-sm leading-relaxed">{{
+                textContent()
+              }}</pre>
+            </div>
           </div>
-        </div>
-      }
-      @case ('docx') {
-        <div
-          class="mx-auto my-4 w-full max-w-[var(--editor-measure)] rule-ink"
-          appSketchBorder="rect"
-          [sketchStrokeWidth]="1.4"
-          [sketchRoughness]="1.1"
-        >
-          <div class="book-page border-0">
-            <div class="book-page__content" [innerHTML]="htmlContent()"></div>
+        }
+        @case ('docx') {
+          <div
+            class="mx-auto my-4 w-full max-w-[var(--editor-measure)] rule-ink"
+            appSketchBorder="rect"
+            [sketchStrokeWidth]="1.4"
+            [sketchRoughness]="1.1"
+          >
+            <div class="book-page border-0">
+              <div class="book-page__content" [innerHTML]="htmlContent()"></div>
+            </div>
           </div>
-        </div>
-      }
-      @case ('xlsx') {
-        <div class="p-4 overflow-auto" [innerHTML]="htmlContent()"></div>
-      }
-      @case ('unsupported') {
-        <div class="p-4 text-muted-foreground text-sm">
-          Preview not supported for this file type.
-          <a [href]="fileUrl()" target="_blank" class="text-primary underline">Download instead</a>
-        </div>
+        }
+        @case ('xlsx') {
+          <div class="p-4 overflow-auto" [innerHTML]="htmlContent()"></div>
+        }
+        @case ('unsupported') {
+          <div class="p-4 text-muted-foreground text-sm">
+            Preview not supported for this file type.
+            <a [href]="fileUrl()" [download]="document().filename" class="text-primary underline"
+              >Download it instead</a
+            >
+          </div>
+        }
       }
     }
   `,
@@ -61,39 +72,69 @@ type ViewerKind = 'pdf' | 'image' | 'text' | 'docx' | 'xlsx' | 'unsupported';
 export class DocumentViewerComponent {
   readonly document = input.required<Document>();
 
-  private readonly http = inject(HttpClient);
   private readonly documentService = inject(DocumentService);
-  protected readonly fileUrl = computed(() =>
-    this.documentService.getContentUrl(this.document().id),
-  );
+  /** Object URL of the downloaded file; the content endpoint itself needs the bearer token. */
+  protected readonly fileUrl = signal<string | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
   protected readonly kind = computed<ViewerKind>(() => this.detectKind(this.document()));
   protected readonly textContent = signal('');
   protected readonly htmlContent = signal('');
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
+      const { id } = this.document();
       const kind = this.kind();
-      const url = this.fileUrl();
+      let objectUrl: string | null = null;
+      let cancelled = false;
 
-      if (kind === 'text') {
-        this.http
-          .get(url, { responseType: 'text' })
-          .subscribe((text) => this.textContent.set(text));
-      }
-      if (kind === 'docx') {
-        this.http.get(url, { responseType: 'arraybuffer' }).subscribe(async (buffer) => {
-          const result = await mammoth.convertToHtml({ arrayBuffer: buffer });
-          this.htmlContent.set(result.value);
-        });
-      }
-      if (kind === 'xlsx') {
-        this.http.get(url, { responseType: 'arraybuffer' }).subscribe((buffer) => {
-          const workbook = XLSX.read(buffer, { type: 'array' });
-          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          this.htmlContent.set(XLSX.utils.sheet_to_html(firstSheet));
-        });
-      }
+      this.loading.set(true);
+      this.error.set(null);
+      this.fileUrl.set(null);
+      this.textContent.set('');
+      this.htmlContent.set('');
+
+      const subscription = this.documentService.getContent(id).subscribe({
+        next: async (blob) => {
+          try {
+            const preview = await this.toPreview(kind, blob);
+            if (cancelled) return;
+            if (kind === 'text') this.textContent.set(preview);
+            else this.htmlContent.set(preview);
+            objectUrl = URL.createObjectURL(blob);
+            this.fileUrl.set(objectUrl);
+          } catch {
+            if (!cancelled) this.error.set("This file couldn't be previewed. It may be damaged.");
+          }
+          if (!cancelled) this.loading.set(false);
+        },
+        error: () => {
+          this.error.set("Couldn't load this document. Try again in a moment.");
+          this.loading.set(false);
+        },
+      });
+
+      onCleanup(() => {
+        cancelled = true;
+        subscription.unsubscribe();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      });
     });
+  }
+
+  private async toPreview(kind: ViewerKind, blob: Blob): Promise<string> {
+    switch (kind) {
+      case 'text':
+        return blob.text();
+      case 'docx':
+        return (await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() })).value;
+      case 'xlsx': {
+        const workbook = XLSX.read(await blob.arrayBuffer(), { type: 'array' });
+        return XLSX.utils.sheet_to_html(workbook.Sheets[workbook.SheetNames[0]]);
+      }
+      default:
+        return '';
+    }
   }
 
   /** Prefer the MIME type reported by the API; fall back to the extension for old records. */

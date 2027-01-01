@@ -21,7 +21,8 @@ type Tab = 'notes' | 'documents' | 'scribbles' | 'chat';
     <div class="flex flex-col h-full">
       <!-- chapter tabs: book-style rules instead of pill buttons -->
       <div
-        class="flex gap-5 border-b border-border bg-sidebar px-4 rule-notebook"
+        role="tablist"
+        class="flex gap-5 overflow-x-auto border-b border-border bg-sidebar px-4 rule-notebook"
         appSketchBorder="underline"
         [sketchStrokeWidth]="1.6"
         [sketchRoughness]="0.8"
@@ -29,6 +30,8 @@ type Tab = 'notes' | 'documents' | 'scribbles' | 'chat';
         @for (t of tabs; track t.key) {
           <button
             type="button"
+            role="tab"
+            [attr.aria-selected]="tab() === t.key"
             class="-mb-px px-1 py-2.5 text-[0.95rem] transition-colors font-display hover:text-primary"
             [appSketchBorder]="tab() === t.key ? 'underline' : 'none'"
             [sketchStrokeWidth]="2.2"
@@ -41,7 +44,7 @@ type Tab = 'notes' | 'documents' | 'scribbles' | 'chat';
           </button>
         }
       </div>
-      <div class="flex-1 overflow-hidden">
+      <div class="min-h-0 flex-1 overflow-hidden" role="tabpanel">
         @switch (tab()) {
           @case ('notes') { <app-note-panel /> }
           @case ('documents') { <app-document-panel /> }

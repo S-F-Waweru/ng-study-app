@@ -91,6 +91,20 @@ export class ApiService {
     return response.data as T;
   }
 
+  /** For failures whose body is not our envelope: no connection, proxy errors, bare 401/403. */
+  private fallbackMessage(status: number): string {
+    switch (status) {
+      case 0:
+        return "Can't reach the server. Check your connection and try again.";
+      case 403:
+        return "You don't have access to this.";
+      case 413:
+        return 'That file is too large.';
+      default:
+        return 'Something went wrong. Try again in a moment.';
+    }
+  }
+
   private handleError(error: unknown) {
     // an ApiError thrown by unwrap() must not be re-wrapped
     if (error instanceof ApiError) {
@@ -99,7 +113,7 @@ export class ApiService {
     if (error instanceof HttpErrorResponse) {
       // backend validation/error responses still arrive as ApiResponse<T> in the body even on non-2xx status
       const body = error.error as ApiResponse<unknown> | undefined;
-      const message = body?.message ?? error.message ?? 'Unexpected network error';
+      const message = body?.message ?? this.fallbackMessage(error.status);
       return throwError(() => new ApiError(error.status, message, body?.errors));
     }
     return throwError(() => (error instanceof Error ? error : new Error('Unexpected network error')));

@@ -32,25 +32,25 @@ import { SketchBorderDirective } from '@spartan-ng/helm/utils';
       [sketchRoughness]="1.15"
     >
       <div class="note-editor__toolbar">
-        <button hlmBtn variant="ghost" size="icon" (click)="editor.chain().focus().toggleBold().run()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Bold" title="Bold" (click)="editor.chain().focus().toggleBold().run()">
           <lucide-icon [img]="Bold" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="editor.chain().focus().toggleItalic().run()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Italic" title="Italic" (click)="editor.chain().focus().toggleItalic().run()">
           <lucide-icon [img]="Italic" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="editor.chain().focus().toggleBulletList().run()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Bulleted list" title="Bulleted list" (click)="editor.chain().focus().toggleBulletList().run()">
           <lucide-icon [img]="List" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="insertTable()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Insert table" title="Insert table" (click)="insertTable()">
           <lucide-icon [img]="TableIcon" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="insertImage()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Insert image" title="Insert image" (click)="insertImage()">
           <lucide-icon [img]="ImageIcon" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="insertLink()">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Insert link" title="Insert link" (click)="insertLink()">
           <lucide-icon [img]="Link2" class="w-4 h-4" />
         </button>
-        <button hlmBtn variant="ghost" size="icon" (click)="exportMarkdown()" class="ml-auto">
+        <button hlmBtn variant="ghost" size="icon" aria-label="Download as Markdown" title="Download as Markdown" (click)="exportMarkdown()" class="ml-auto">
           <lucide-icon [img]="Download" class="w-4 h-4" />
         </button>
       </div>

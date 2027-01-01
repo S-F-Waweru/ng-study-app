@@ -1,6 +1,6 @@
 import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { pipe, switchMap, tap, exhaustMap } from 'rxjs';
+import { concatMap, pipe, switchMap, tap, exhaustMap } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
 import { inject } from '@angular/core';
 import { ScribbleService } from './scribble.service';
@@ -44,7 +44,7 @@ export const ScribbleStore = signalStore(
 
     updateCanvas: rxMethod<{ id: string; title: string; canvasData: string }>(
       pipe(
-        switchMap(({ id, title, canvasData }) => service.update(id, { title, canvasData }).pipe(
+        concatMap(({ id, title, canvasData }) => service.update(id, { title, canvasData }).pipe(
           tapResponse({
             next: () => patchState(store, {
               scribbles: store.scribbles().map(s =>

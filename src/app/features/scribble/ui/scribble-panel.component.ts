@@ -1,5 +1,5 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, signal } from '@angular/core';
-import { Subject, debounceTime } from 'rxjs';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { Autosave } from '../../../shared/autosave';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { SketchBorderDirective } from '@spartan-ng/helm/utils';
@@ -39,9 +39,9 @@ function loadExcalidrawWidget(): Promise<void> {
   imports: [HlmButtonImports, LucideAngularModule, SketchBorderDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA], // required — <excalidraw-widget> is not a known Angular element
   template: `
-    <div class="flex h-full">
+    <div class="flex h-full max-md:flex-col">
       <div
-        class="w-64 shrink-0 border-r border-border rule-ink"
+        class="shrink-0 max-md:max-h-48 max-md:overflow-y-auto md:w-64 md:border-r border-border rule-ink"
         appSketchBorder="right"
         [sketchStrokeWidth]="1.5"
         [sketchRoughness]="1"
@@ -49,7 +49,7 @@ function loadExcalidrawWidget(): Promise<void> {
         <div class="h-full space-y-2 overflow-y-auto p-3">
           <div class="flex items-center justify-between">
             <span class="section-label">Scribbles</span>
-            <button hlmBtn variant="ghost" size="icon" (click)="createDraft()">
+            <button hlmBtn variant="ghost" size="icon" aria-label="New scribble" title="New scribble" (click)="createDraft()">
               <lucide-icon [img]="Plus" class="w-4 h-4" />
             </button>
           </div>
@@ -61,6 +61,9 @@ function loadExcalidrawWidget(): Promise<void> {
             >
               {{ scribble.title }}
             </button>
+          } @empty {
+            <p class="text-sm text-muted-foreground">No scribbles here yet.</p>
+            <button hlmBtn size="sm" (click)="createDraft()">Start a sketch</button>
           }
 
           @if (selected(); as scribble) {
@@ -96,31 +99,33 @@ function loadExcalidrawWidget(): Promise<void> {
                   <option [value]="note.id">{{ note.title }}</option>
                 }
               </select>
+
+              <button hlmBtn variant="ghost" size="sm" (click)="remove(scribble)">
+                <lucide-icon [img]="Trash2" class="mr-1 h-4 w-4" />
+                Delete scribble
+              </button>
             </div>
           }
         </div>
       </div>
 
       <div
-        class="flex-1 relative bg-card rule-ink"
+        class="relative min-h-0 flex-1 bg-card rule-ink"
         appSketchBorder="rect"
         [sketchStrokeWidth]="1.4"
         [sketchRoughness]="1"
       >
         @if (selected(); as scribble) {
-          <div class="absolute top-2 right-2 z-10">
-            <button hlmBtn variant="ghost" size="icon" (click)="remove(scribble)">
-              <lucide-icon [img]="Trash2" class="w-4 h-4" />
-            </button>
-          </div>
-          <excalidraw-widget
-            [attr.scene]="scribble.canvasData"
-            [attr.theme]="theme.isDark() ? 'dark' : 'light'"
-            (scenechange)="onSceneChange($event, scribble)"
-            style="display:block; height:100%; width:100%;"
-          ></excalidraw-widget>
+          @for (id of [scribble.id]; track id) {
+            <excalidraw-widget
+              [attr.scene]="scribble.canvasData"
+              [attr.theme]="theme.isDark() ? 'dark' : 'light'"
+              (scenechange)="onSceneChange($event, scribble)"
+              style="display:block; height:100%; width:100%;"
+            ></excalidraw-widget>
+          }
         } @else {
-          <p class="p-4 text-muted-foreground text-sm">Select or create a scribble.</p>
+          <p class="p-4 text-muted-foreground text-sm">Select a scribble to open it.</p>
         }
       </div>
     </div>
@@ -149,7 +154,10 @@ export class ScribblePanelComponent {
    */
   private readonly linkedByScribble = signal<Record<string, string[]>>({});
 
-  private readonly sceneChanges$ = new Subject<{ id: string; title: string; canvasData: string }>();
+  // Excalidraw reports every stroke; only persist after a pause
+  private readonly autosave = new Autosave<Pick<Scribble, 'id' | 'title' | 'canvasData'>>((draft) =>
+    this.store.updateCanvas(draft),
+  );
 
   private readonly dialogs = inject(DialogHelperService);
 
@@ -158,15 +166,15 @@ export class ScribblePanelComponent {
 
     effect(() => {
       const scope = this.activeScope.scope();
-      this.selected.set(null);
-      this.scopeNotes.set([]);
-      if (scope) this.store.loadByScope(scope);
+      untracked(() => {
+        this.autosave.flush();
+        this.selected.set(null);
+        this.scopeNotes.set([]);
+        if (scope) this.store.loadByScope(scope);
+      });
     });
 
-    // debounce autosave — Excalidraw fires onChange on every stroke; only persist after a pause
-    this.sceneChanges$
-      .pipe(debounceTime(800), takeUntilDestroyed())
-      .subscribe(payload => this.store.updateCanvas(payload));
+    this.destroyRef.onDestroy(() => this.autosave.flush());
   }
 
   async createDraft() {
@@ -180,6 +188,8 @@ export class ScribblePanelComponent {
   }
 
   select(scribble: Scribble) {
+    if (scribble.id === this.selected()?.id) return;
+    this.autosave.flush();
     this.selected.set(scribble);
     this.loadScopeNotes(scribble);
   }
@@ -203,13 +213,14 @@ export class ScribblePanelComponent {
 
   onSceneChange(event: Event, scribble: Scribble) {
     const canvasData = (event as CustomEvent<string>).detail;
-    this.sceneChanges$.next({ id: scribble.id, title: scribble.title, canvasData });
+    this.autosave.queue({ id: scribble.id, title: scribble.title, canvasData });
   }
 
   async remove(scribble: Scribble) {
-    const confirmed = await this.dialogs.confirm({ title: 'Delete scribble', message: `Delete "${scribble.title}"?"  This cannot be undone.` });
+    const confirmed = await this.dialogs.confirm({ title: 'Delete scribble', message: `Delete "${scribble.title}"? This cannot be undone.` });
 
     if (confirmed) {
+      this.autosave.discard();
       this.store.remove(scribble.id);
       this.selected.set(null);
     }
